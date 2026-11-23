@@ -1,0 +1,793 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Vanguard Roofing design system.
+ *
+ * Art direction: near-white bone paper, near-black espresso ink, one deep
+ * clay-bronze accent, brass as a fine detail. Display type is a transitional
+ * serif (Newsreader); UI and body stay on Manrope. Nothing else is allowed to
+ * compete with the accent — it appears on a call to action, a rule, or a
+ * price, never as decoration.
+ *
+ * High contrast by construction. Run `node scripts/contrast.mjs` for the live
+ * numbers; every pair the page composes clears WCAG AAA (7:1) for text and
+ * 3:1 for UI boundaries. Nothing depends on a shadow to be legible.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Newsreader", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Vanguard palette */
+  --color-copper: var(--copper);
+  --color-copper-hover: var(--copper-hover);
+  --color-copper-glow: var(--copper-glow);
+  --color-copper-soft: var(--copper-soft);
+  --color-copper-soft-foreground: var(--copper-soft-foreground);
+  --color-ember: var(--ember);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+
+  /* Lavender CTA pill */
+  --color-pill: var(--pill);
+  --color-pill-hover: var(--pill-hover);
+  --color-pill-foreground: var(--pill-foreground);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.988 0.005 84);
+  --foreground: oklch(0.155 0.012 58);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.155 0.012 58);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.155 0.012 58);
+  --primary: oklch(0.455 0.118 45);
+  --primary-foreground: oklch(0.995 0.003 84);
+  --secondary: oklch(0.93 0.012 81);
+  --secondary-foreground: oklch(0.155 0.012 58);
+  --muted: oklch(0.93 0.012 81);
+  --muted-foreground: oklch(0.37 0.014 60);
+  --accent: oklch(0.945 0.014 78);
+  --accent-foreground: oklch(0.155 0.012 58);
+  --destructive: oklch(0.505 0.2 27.325);
+  --destructive-foreground: oklch(0.995 0.003 84);
+  --border: oklch(0.76 0.012 74);
+  --input: oklch(0.63 0.014 74);
+  --ring: oklch(0.455 0.118 45);
+
+  /* Vanguard palette */
+  --copper: oklch(0.455 0.118 45);
+  --copper-hover: oklch(0.385 0.104 44);
+  --copper-glow: oklch(0.7 0.12 72);
+  --copper-soft: oklch(0.925 0.022 62);
+  --copper-soft-foreground: oklch(0.36 0.09 45);
+
+  /* Button surface — deliberately brighter than `--copper`, which is tuned for
+     small text on paper. Deep ink on hot amber is the one pairing that reads as
+     "lit" without dropping below 4.5:1. */
+  --cta-from: oklch(0.745 0.175 60);
+  --cta-to: oklch(0.655 0.2 38);
+  --cta-foreground: oklch(0.19 0.045 35);
+  --cta-halo: oklch(0.72 0.18 48 / 34%);
+  --ember: oklch(0.87 0.095 76);
+  --ink: oklch(0.21 0.058 27);
+  --ink-2: oklch(0.28 0.06 26);
+  --cream: oklch(0.945 0.016 80);
+  --paper: oklch(0.99 0.005 84);
+
+  /* Lavender CTA pill. Bright by default — the surface is nearly white-lavender
+     in light mode, and lifted violet on the dark base — so it reads as a live
+     control, never as a disabled one. */
+  --pill: oklch(0.958 0.04 282);
+  --pill-hover: oklch(0.99 0.033 284);
+  --pill-foreground: oklch(0.4 0.175 279);
+
+  /* Fine hairlines — premium tells come from 1px, not from shadow. */
+  --hairline: oklch(0.135 0.01 58 / 22%);
+  --hairline-light: oklch(1 0 0 / 24%);
+
+  /* Interaction. One curve for everything, so a press feels like one system.
+     Copper deepens and gains a warm halo on hover (heat = intent), then sinks
+     with an inset shadow on :active — the click is confirmed by pressure, not
+     by a colour flash. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.4, 0, 0.2, 1);
+  --copper-deep: oklch(0.335 0.095 43);
+  --copper-halo: oklch(0.455 0.118 45 / 22%);
+}
+
+/*
+ * Dark mode keeps the same architecture, inverted. The base is a near-black
+ * maroon (the brand's ink, pulled darker and quieter), cards and bands are
+ * brown-black rather than grey, and brown appears only where copper already
+ * worked — prices, links, rules — so it stays an accent instead of a wash.
+ * `--paper` deliberately stays light: it is the word colour on every ink band,
+ * not a surface token. Surfaces use `--background` / `--card` instead, which is
+ * why the header does not hard-code paper.
+ */
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.165 0.028 18);
+  --foreground: oklch(0.97 0.008 75);
+  --card: oklch(0.225 0.03 28);
+  --card-foreground: oklch(0.97 0.008 75);
+  --popover: oklch(0.225 0.03 28);
+  --popover-foreground: oklch(0.97 0.008 75);
+  --primary: oklch(0.75 0.085 62);
+  --primary-foreground: oklch(0.165 0.028 18);
+  --secondary: oklch(0.26 0.03 30);
+  --secondary-foreground: oklch(0.97 0.008 75);
+  --muted: oklch(0.26 0.03 30);
+  --muted-foreground: oklch(0.82 0.018 70);
+  --accent: oklch(0.26 0.03 30);
+  --accent-foreground: oklch(0.97 0.008 75);
+  --destructive: oklch(0.75 0.19 22.216);
+  --destructive-foreground: oklch(0.995 0.003 85);
+  --border: oklch(1 0 0 / 18%);
+  --input: oklch(1 0 0 / 30%);
+  --ring: oklch(0.75 0.085 62);
+
+  /* Bands sit deeper than the page and lean a touch browner, so the ink sections
+     still read as bands instead of merging into the background. */
+  --ink: oklch(0.125 0.02 16);
+  --ink-2: oklch(0.19 0.025 22);
+  --cream: oklch(0.21 0.026 28);
+
+  /* Brown, used sparingly: the same hue family as the light copper, raised in
+     lightness and lowered in chroma so it reads as aged bronze on black-maroon. */
+  --copper: oklch(0.75 0.085 62);
+  --copper-hover: oklch(0.83 0.07 68);
+  --copper-soft: oklch(0.27 0.032 40);
+  --copper-soft-foreground: oklch(0.88 0.05 70);
+  --copper-deep: oklch(0.68 0.09 55);
+  --copper-halo: oklch(0.75 0.085 62 / 26%);
+
+  /* Lavender follows the same rule: deeper surface, lighter ink — and still
+     bright enough at rest to look pressable on the maroon base. */
+  --pill: oklch(0.42 0.078 282);
+  --pill-hover: oklch(0.51 0.092 283);
+  --pill-foreground: oklch(0.94 0.03 285);
+
+  --hairline: oklch(1 0 0 / 18%);
+  --hairline-light: oklch(1 0 0 / 24%);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--copper);
+    color: var(--color-primary-foreground);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.017em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 3px;
+  }
+}
+
+@layer utilities {
+  /* Paper grain. Something in the surface has to be imperfect or the page
+     reads as a screenshot of itself. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .grain-invert::after {
+    mix-blend-mode: screen;
+    opacity: 0.06;
+  }
+
+  /* Editorial small caps used for every section eyebrow. */
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Display heading defaults — optical size and weight per size. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-weight: 500;
+    /* 64 px rather than 68: the punchline carries the same three lines but
+       occupies 16 px less height, which the hero's copy and CTA inherit. */
+    font-size: clamp(2.5rem, 5.6vw, 4rem);
+    /* 1.0 rather than 1.02: at the cap this trims ~1.3 px per line, so the
+       block sits shorter again without the faces touching. */
+    line-height: 1;
+    letter-spacing: -0.024em;
+  }
+
+  .display-lg {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.875rem, 3.6vw, 2.875rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .display-md {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.5rem;
+    line-height: 1.16;
+    letter-spacing: -0.014em;
+  }
+
+  /* Numerals: tabular, tight, no serif — the serif is for voice. */
+  .numeral {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+
+  .hairline {
+    border-color: var(--hairline);
+  }
+}
+
+@layer components {
+  /* ---------------------------------------------------------------------
+     Press feel
+
+     Copper is the action colour: warm, earthy, a little urgent. On hover it
+     gets *hotter and deeper* (more saturation = more commitment) and picks up
+     a soft halo, so the button looks like it is lit from within. On :active
+     it sinks — 1px down, slightly scaled in, with an inset shadow — which is
+     the tactile "click" that hover alone cannot give. Keyboard focus gets its
+     own two-tone ring so it is visible on paper and on ink.
+     --------------------------------------------------------------------- */
+
+  .btn-copper,
+  .btn-ghost-dark,
+  .btn-outline-copper {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .btn-copper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.875rem 1.625rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    color: var(--cta-foreground);
+    background-image: linear-gradient(140deg, var(--cta-from), var(--cta-to) 72%);
+    /* No inset hairlines: a 1px light edge plus a 1px dark edge reads as a
+       bevel the eye can trace. Depth comes from soft shadow and, on hover, from
+       light *inside* the pill. */
+    box-shadow: 0 6px 18px -14px var(--cta-halo);
+    transition:
+      filter 0.2s var(--ease-out-soft),
+      box-shadow 0.28s var(--ease-out-soft),
+      transform 0.18s var(--ease-out-soft);
+  }
+
+  /* Interior glow layer: a soft bloom that fills the whole face, brightest at
+     the bottom rim and washing up through the middle, instead of a band that
+     only hugs the edge. It sits under the label so contrast never drops, and it
+     fades in rather than snapping. */
+  .btn-copper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0;
+    background: radial-gradient(
+      120% 165% at 50% 118%,
+      oklch(0.98 0.18 88 / 62%),
+      oklch(0.98 0.16 78 / 34%) 46%,
+      oklch(0.97 0.14 68 / 10%) 72%,
+      transparent 88%
+    );
+    transition: opacity 0.24s var(--ease-out-soft);
+  }
+
+  /* Light sweep: a 18% highlight that travels across the button once on
+     hover — reads as a glint on metal, not a loading shimmer. */
+  .btn-copper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(115deg, transparent 32%, oklch(1 0 0 / 22%) 46%, transparent 60%);
+    transform: translateX(-130%);
+    transition: transform 0.62s var(--ease-out-soft);
+  }
+
+  /* Hover turns the lamp up across the entire pill: the surface brightens, the
+     inner bloom fills it, and a deep inset lift keeps the middle as lit as the
+     rim. No ring, no traced edge. */
+  .btn-copper:hover,
+  .btn-copper:focus-visible {
+    filter: brightness(1.09) saturate(1.06);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 0 22px 10px oklch(1 0.17 90 / 42%),
+      inset 0 -14px 22px -16px oklch(0.44 0.17 34 / 55%),
+      0 14px 28px -18px oklch(0.66 0.2 45 / 60%);
+  }
+
+  .btn-copper:hover::before,
+  .btn-copper:focus-visible::before {
+    opacity: 1;
+  }
+
+  .btn-copper:hover::after {
+    transform: translateX(130%);
+  }
+
+  .btn-copper:active {
+    background-color: var(--copper-deep);
+    transform: translateY(1px) scale(0.993);
+    box-shadow: inset 0 3px 10px oklch(0.12 0.02 45 / 48%);
+    transition-duration: 0.07s;
+  }
+
+  .btn-copper:disabled,
+  .btn-copper[aria-disabled="true"] {
+    filter: saturate(0.55) brightness(0.9);
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-copper:disabled:hover,
+  .btn-copper[aria-disabled="true"]:hover {
+    filter: saturate(0.55) brightness(0.9);
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-copper:disabled::after,
+  .btn-copper:disabled::before,
+  .btn-copper[aria-disabled="true"]::after,
+  .btn-copper[aria-disabled="true"]::before {
+    display: none;
+  }
+
+  /* Invoice action in the internal dashboard: same tactile surface and whole-
+     face glow as the site's CTA, but violet so the operator action reads as a
+     different tool from the customer-facing "Free estimate" button. */
+  .btn-purple {
+    color: oklch(0.99 0.005 285);
+    background-image: linear-gradient(140deg, oklch(0.55 0.17 292), oklch(0.4 0.16 288) 72%);
+    box-shadow: 0 6px 18px -14px oklch(0.44 0.16 290 / 62%);
+  }
+  .btn-purple:hover,
+  .btn-purple:focus-visible {
+    box-shadow:
+      inset 0 0 22px 10px oklch(0.95 0.07 295 / 38%),
+      inset 0 -14px 22px -16px oklch(0.25 0.08 290 / 58%),
+      0 14px 28px -18px oklch(0.5 0.18 290 / 55%);
+  }
+  .btn-purple::before {
+    background: radial-gradient(
+      120% 165% at 50% 118%,
+      oklch(0.94 0.09 295 / 52%),
+      oklch(0.9 0.08 295 / 28%) 46%,
+      transparent 82%
+    );
+  }
+
+  /* Ghost button on dark sections: the border brightens and the surface fills
+     with a warm film, so the outline reads as "enter" rather than "disabled". */
+  .btn-ghost-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.875rem 1.625rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    color: var(--color-paper);
+    border: 1px solid oklch(1 0 0 / 42%);
+    transition:
+      background-color 0.22s var(--ease-out-soft),
+      border-color 0.22s var(--ease-out-soft),
+      box-shadow 0.28s var(--ease-out-soft),
+      transform 0.18s var(--ease-out-soft);
+  }
+  .btn-ghost-dark:hover {
+    background-color: oklch(1 0 0 / 14%);
+    background-image: radial-gradient(
+      120% 165% at 50% 118%,
+      oklch(0.98 0.14 82 / 30%),
+      oklch(0.95 0.1 78 / 12%) 55%,
+      transparent 85%
+    );
+    border-color: oklch(0.78 0.14 70 / 80%);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 0 22px 8px oklch(0.95 0.1 78 / 22%),
+      0 10px 24px -16px oklch(0 0 0 / 60%);
+  }
+  .btn-ghost-dark:active {
+    background-color: oklch(1 0 0 / 20%);
+    background-image: none;
+    border-color: oklch(0.7 0.12 72 / 85%);
+    transform: translateY(1px) scale(0.993);
+    box-shadow: inset 0 2px 6px oklch(0 0 0 / 45%);
+    transition-duration: 0.07s;
+  }
+
+  /* Full-width lavender pill CTA. Lavender is the calm, "browse" hue, so it
+     cools the page against the copper CTAs — but it still brightens and glows
+     on hover, because a dull button reads as a disabled one. */
+  .btn-outline-copper {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    padding: 0.9375rem 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--color-pill-foreground);
+    background-color: var(--color-pill);
+    border: 1px solid oklch(0.4 0.175 279 / 22%);
+    box-shadow: 0 4px 14px -12px oklch(0.4 0.175 279 / 45%);
+    transition:
+      background-color 0.22s var(--ease-out-soft),
+      border-color 0.22s var(--ease-out-soft),
+      box-shadow 0.28s var(--ease-out-soft),
+      transform 0.18s var(--ease-out-soft);
+  }
+  /* Same lamp-up as the copper CTA: brighter surface and a glow that fills the
+     pill from the inside, with no outer ring drawn around it. */
+  .btn-outline-copper:hover {
+    background-color: var(--color-pill-hover);
+    background-image: radial-gradient(
+      120% 165% at 50% 118%,
+      oklch(1 0.01 288 / 85%),
+      oklch(0.98 0.02 286 / 40%) 52%,
+      transparent 86%
+    );
+    border-color: oklch(0.45 0.19 279 / 55%);
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 0 20px 8px oklch(1 0.02 288 / 70%),
+      inset 0 -10px 16px -14px oklch(0.45 0.17 279 / 40%),
+      0 12px 22px -18px oklch(0.4 0.175 279 / 45%);
+  }
+  .dark .btn-outline-copper {
+    box-shadow: 0 4px 14px -12px oklch(0 0 0 / 55%);
+  }
+  .dark .btn-outline-copper:hover {
+    box-shadow:
+      inset 0 0 14px 3px oklch(0.78 0.13 288 / 40%),
+      inset 0 -10px 16px -14px oklch(0.2 0.08 282 / 55%),
+      0 12px 22px -18px oklch(0 0 0 / 55%);
+  }
+  .btn-outline-copper:active {
+    background-color: var(--color-pill);
+    background-image: none;
+    border-color: oklch(0.4 0.175 279 / 80%);
+    transform: translateY(1px) scale(0.995);
+    box-shadow: inset 0 2px 5px oklch(0.4 0.175 279 / 26%);
+    transition-duration: 0.07s;
+  }
+
+  /* Two-tone focus ring: paper gap, then copper. Legible on both surfaces. */
+  .btn-copper:focus-visible,
+  .btn-ghost-dark:focus-visible,
+  .btn-outline-copper:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 2px var(--color-background),
+      0 0 0 4px var(--copper);
+  }
+
+  /* Cards that link somewhere lift toward the cursor and take a copper edge —
+     the same "this is actionable" signal as the buttons, one step quieter. */
+  .card-lift {
+    transition:
+      transform 0.3s var(--ease-out-soft),
+      border-color 0.3s var(--ease-out-soft),
+      box-shadow 0.3s var(--ease-out-soft),
+      background-color 0.3s ease;
+  }
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: oklch(0.455 0.118 45 / 35%);
+    background-color: oklch(1 0 0);
+    box-shadow:
+      0 22px 40px -30px oklch(0.135 0.01 58 / 60%),
+      0 2px 6px -4px oklch(0.135 0.01 58 / 16%);
+  }
+  .card-lift:active {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -14px oklch(0.135 0.01 58 / 50%);
+    transition-duration: 0.08s;
+  }
+
+  /* Nav link: an underline that grows from the left instead of blinking in. */
+  .nav-link {
+    position: relative;
+    padding-block: 0.4rem;
+  }
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--copper);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.26s var(--ease-out-soft);
+  }
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  /* Quiet text link: underline draws itself in, colour deepens. */
+  .link-quiet {
+    padding-bottom: 2px;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    transition:
+      background-size 0.26s var(--ease-out-soft),
+      color 0.18s ease;
+  }
+  .link-quiet:hover {
+    background-size: 100% 1px;
+  }
+
+  /* Form field: warms to copper on focus, lifts a hair on hover. */
+  .field {
+    height: 2.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--input);
+    background-color: var(--background);
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--color-foreground);
+    outline: none;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.24s var(--ease-out-soft);
+  }
+  .field:hover {
+    border-color: oklch(0.5 0.014 74);
+    background-color: oklch(1 0 0);
+  }
+  .field:focus {
+    border-color: var(--copper);
+    background-color: oklch(1 0 0);
+    box-shadow: 0 0 0 4px oklch(0.455 0.118 45 / 12%);
+  }
+
+  .field-area {
+    height: auto;
+    padding: 0.75rem 0.875rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  /* Quiet outlined button on a light surface (e.g. "Back to home"). */
+  .btn-soft {
+    transition:
+      background-color 0.18s var(--ease-out-soft),
+      border-color 0.18s var(--ease-out-soft),
+      color 0.18s var(--ease-out-soft),
+      transform 0.18s var(--ease-out-soft),
+      box-shadow 0.24s var(--ease-out-soft);
+  }
+  .btn-soft:hover {
+    background-color: var(--color-muted);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -14px oklch(0.135 0.01 58 / 55%);
+  }
+  .btn-soft:active {
+    transform: translateY(1px) scale(0.995);
+    box-shadow: none;
+    transition-duration: 0.07s;
+  }
+
+  /* Round icon buttons (socials, arrows): lift on hover, squash on press. */
+  .icon-btn {
+    transition:
+      transform 0.2s var(--ease-out-soft),
+      background-color 0.2s var(--ease-out-soft),
+      border-color 0.2s var(--ease-out-soft),
+      color 0.2s var(--ease-out-soft),
+      box-shadow 0.24s var(--ease-out-soft);
+  }
+  .icon-btn:hover {
+    transform: translateY(-2px);
+  }
+  .icon-btn:active {
+    transform: translateY(0) scale(0.94);
+    transition-duration: 0.07s;
+  }
+
+  /* The payment form sits in a sheet of its own, not just an outlined box: a
+     contact shadow plus two wide, warm layers lift it off the page. Layered
+     rather than one blur, so the edge stays crisp and the form reads as a
+     physical card the buyer is filling in.
+
+     The panel is a deliberate light island even in dark mode. Whop renders its
+     checkout in the light appearance, and its summary surface is transparent,
+     so a dark panel would show its dark text on itself. Resetting the tokens
+     here — rather than only painting the background — also keeps the skeleton
+     and the phone line inside the card dark-on-light. */
+  .checkout-card {
+    --background: oklch(0.988 0.005 84);
+    --foreground: oklch(0.155 0.012 58);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.155 0.012 58);
+    --muted: oklch(0.93 0.012 81);
+    --muted-foreground: oklch(0.37 0.014 60);
+    --border: oklch(0.76 0.012 74);
+    --input: oklch(0.63 0.014 74);
+    --primary-foreground: oklch(0.995 0.003 84);
+    --copper: oklch(0.455 0.118 45);
+    --copper-hover: oklch(0.385 0.104 44);
+    --copper-soft: oklch(0.925 0.022 62);
+
+    color: var(--foreground);
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow:
+      0 1px 2px oklch(0.18 0.02 40 / 8%),
+      0 18px 38px -26px oklch(0.18 0.025 40 / 26%),
+      0 44px 88px -56px oklch(0.18 0.025 40 / 22%);
+  }
+  .dark .checkout-card {
+    border-color: oklch(1 0 0 / 16%);
+    box-shadow:
+      0 1px 2px oklch(0 0 0 / 42%),
+      0 22px 48px -26px oklch(0 0 0 / 62%),
+      0 56px 100px -60px oklch(0 0 0 / 58%);
+  }
+
+  /* Dark-mode corrections for rules that assume a white surface. */
+  .dark .card-lift:hover {
+    background-color: oklch(0.315 0.05 32);
+    border-color: oklch(0.79 0.105 62 / 45%);
+  }
+  .dark .field:hover,
+  .dark .field:focus {
+    background-color: oklch(0.245 0.035 32);
+  }
+  .dark .btn-outline-copper:active {
+    background-color: oklch(0.38 0.06 281);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-copper:hover,
+  .btn-copper:active,
+  .btn-ghost-dark:hover,
+  .btn-ghost-dark:active,
+  .btn-outline-copper:hover,
+  .btn-outline-copper:active,
+  .card-lift:hover,
+  .card-lift:active {
+    transform: none;
+  }
+  .btn-copper::after {
+    display: none;
+  }
+  .nav-link::after,
+  .link-quiet {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* ------------------------------ reviews marquee ------------------------------ */
+
+@keyframes marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-x 45s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track:hover,
+.marquee-track:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
