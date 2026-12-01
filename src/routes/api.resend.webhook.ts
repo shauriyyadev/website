@@ -10,12 +10,14 @@ import { getServerEnv } from "@/server/env";
  * rejected or complained about it.
  *
  * Configure in Resend Dashboard -> Webhooks:
- *   URL:    https://vanguard-roofing.whop.site/api/resend/webhook
+ *   URL:    https://your-domain.com/api/resend/webhook
  *   Events: email.sent, email.delivered, email.delivery_delayed,
  *           email.bounced, email.complained, email.failed
  *
- * Put the endpoint's `whsec_...` signing secret in RESEND_WEBHOOK_SECRET on the
- * Whop app. The raw body is verified before it is parsed, as required by Svix.
+ * Replace the example host with the deployed `siteUrl` from
+ * `src/config/site.config.ts`. Put the endpoint's `whsec_...` signing secret in
+ * RESEND_WEBHOOK_SECRET. The raw body is verified before it is parsed, as
+ * required by Svix.
  */
 
 type ResendWebhookEvent = {

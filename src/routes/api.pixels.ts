@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { pixelsResponse } from "@/server/admin-api";
+import { eventsGet } from "@/server/api";
 
-/** Spec-named endpoint behind `/admin/pixels`; `/api/admin/pixels` is an alias. */
+/** Backwards-compatible alias for the conversion events feed. */
 export const Route = createFileRoute("/api/pixels")({
   server: {
     handlers: {
-      GET: () => pixelsResponse(),
+      GET: ({ request }) => eventsGet(request),
     },
   },
 });

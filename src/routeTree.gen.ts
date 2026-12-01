@@ -10,46 +10,70 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminInvoicesRouteImport } from './routes/admin.invoices'
 import { Route as AdminLeadsRouteImport } from './routes/admin.leads'
 import { Route as AdminPixelsRouteImport } from './routes/admin.pixels'
+import { Route as ApiEventsRouteImport } from './routes/api.events'
 import { Route as ApiInvoicesRouteImport } from './routes/api.invoices'
 import { Route as ApiLeadsRouteImport } from './routes/api.leads'
 import { Route as ApiPixelsRouteImport } from './routes/api.pixels'
-import { Route as ApiTrackRouteImport } from './routes/api.track'
-import { Route as PayPlanRouteImport } from './routes/pay.$plan'
-import { Route as PayThanksRouteImport } from './routes/pay.thanks'
-import { Route as ApiAdminInvoicesRouteImport } from './routes/api.admin.invoices'
-import { Route as ApiAdminLeadsRouteImport } from './routes/api.admin.leads'
-import { Route as ApiAdminPixelsRouteImport } from './routes/api.admin.pixels'
+import { Route as AreasSlugRouteImport } from './routes/areas.$slug'
+import { Route as InvoiceIdRouteImport } from './routes/invoice.$id'
+import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as ApiAdminLoginRouteImport } from './routes/api.admin.login'
+import { Route as ApiAdminLogoutRouteImport } from './routes/api.admin.logout'
+import { Route as ApiAdminSessionRouteImport } from './routes/api.admin.session'
+import { Route as ApiInvoicesIdRouteImport } from './routes/api.invoices.$id'
+import { Route as ApiLeadsIdRouteImport } from './routes/api.leads.$id'
 import { Route as ApiResendWebhookRouteImport } from './routes/api.resend.webhook'
-import { Route as ApiWhopLeadsRouteImport } from './routes/api.whop.leads'
-import { Route as ApiWhopWebhookRouteImport } from './routes/api.whop.webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminInvoicesRoute = AdminInvoicesRouteImport.update({
-  id: '/admin/invoices',
-  path: '/admin/invoices',
-  getParentRoute: () => rootRouteImport,
+  id: '/invoices',
+  path: '/invoices',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminLeadsRoute = AdminLeadsRouteImport.update({
-  id: '/admin/leads',
-  path: '/admin/leads',
-  getParentRoute: () => rootRouteImport,
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminPixelsRoute = AdminPixelsRouteImport.update({
-  id: '/admin/pixels',
-  path: '/admin/pixels',
+  id: '/pixels',
+  path: '/pixels',
+  getParentRoute: () => AdminRoute,
+} as any)
+const ApiEventsRoute = ApiEventsRouteImport.update({
+  id: '/api/events',
+  path: '/api/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiInvoicesRoute = ApiInvoicesRouteImport.update({
@@ -67,188 +91,208 @@ const ApiPixelsRoute = ApiPixelsRouteImport.update({
   path: '/api/pixels',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTrackRoute = ApiTrackRouteImport.update({
-  id: '/api/track',
-  path: '/api/track',
+const AreasSlugRoute = AreasSlugRouteImport.update({
+  id: '/areas/$slug',
+  path: '/areas/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PayPlanRoute = PayPlanRouteImport.update({
-  id: '/pay/$plan',
-  path: '/pay/$plan',
+const InvoiceIdRoute = InvoiceIdRouteImport.update({
+  id: '/invoice/$id',
+  path: '/invoice/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PayThanksRoute = PayThanksRouteImport.update({
-  id: '/pay/thanks',
-  path: '/pay/thanks',
+const ServicesSlugRoute = ServicesSlugRouteImport.update({
+  id: '/services/$slug',
+  path: '/services/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAdminInvoicesRoute = ApiAdminInvoicesRouteImport.update({
-  id: '/api/admin/invoices',
-  path: '/api/admin/invoices',
+const ApiAdminLoginRoute = ApiAdminLoginRouteImport.update({
+  id: '/api/admin/login',
+  path: '/api/admin/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAdminLeadsRoute = ApiAdminLeadsRouteImport.update({
-  id: '/api/admin/leads',
-  path: '/api/admin/leads',
+const ApiAdminLogoutRoute = ApiAdminLogoutRouteImport.update({
+  id: '/api/admin/logout',
+  path: '/api/admin/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAdminPixelsRoute = ApiAdminPixelsRouteImport.update({
-  id: '/api/admin/pixels',
-  path: '/api/admin/pixels',
+const ApiAdminSessionRoute = ApiAdminSessionRouteImport.update({
+  id: '/api/admin/session',
+  path: '/api/admin/session',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInvoicesIdRoute = ApiInvoicesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiInvoicesRoute,
+} as any)
+const ApiLeadsIdRoute = ApiLeadsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiLeadsRoute,
 } as any)
 const ApiResendWebhookRoute = ApiResendWebhookRouteImport.update({
   id: '/api/resend/webhook',
   path: '/api/resend/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWhopLeadsRoute = ApiWhopLeadsRouteImport.update({
-  id: '/api/whop/leads',
-  path: '/api/whop/leads',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWhopWebhookRoute = ApiWhopWebhookRouteImport.update({
-  id: '/api/whop/webhook',
-  path: '/api/whop/webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/invoices': typeof AdminInvoicesRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/pixels': typeof AdminPixelsRoute
-  '/api/invoices': typeof ApiInvoicesRoute
-  '/api/leads': typeof ApiLeadsRoute
+  '/api/events': typeof ApiEventsRoute
+  '/api/invoices': typeof ApiInvoicesRouteWithChildren
+  '/api/leads': typeof ApiLeadsRouteWithChildren
   '/api/pixels': typeof ApiPixelsRoute
-  '/api/track': typeof ApiTrackRoute
-  '/pay/$plan': typeof PayPlanRoute
-  '/pay/thanks': typeof PayThanksRoute
+  '/areas/$slug': typeof AreasSlugRoute
+  '/invoice/$id': typeof InvoiceIdRoute
+  '/services/$slug': typeof ServicesSlugRoute
   '/admin/': typeof AdminIndexRoute
-  '/api/admin/invoices': typeof ApiAdminInvoicesRoute
-  '/api/admin/leads': typeof ApiAdminLeadsRoute
-  '/api/admin/pixels': typeof ApiAdminPixelsRoute
+  '/api/admin/login': typeof ApiAdminLoginRoute
+  '/api/admin/logout': typeof ApiAdminLogoutRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/invoices/$id': typeof ApiInvoicesIdRoute
+  '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
-  '/api/whop/leads': typeof ApiWhopLeadsRoute
-  '/api/whop/webhook': typeof ApiWhopWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/invoices': typeof AdminInvoicesRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/pixels': typeof AdminPixelsRoute
-  '/api/invoices': typeof ApiInvoicesRoute
-  '/api/leads': typeof ApiLeadsRoute
+  '/api/events': typeof ApiEventsRoute
+  '/api/invoices': typeof ApiInvoicesRouteWithChildren
+  '/api/leads': typeof ApiLeadsRouteWithChildren
   '/api/pixels': typeof ApiPixelsRoute
-  '/api/track': typeof ApiTrackRoute
-  '/pay/$plan': typeof PayPlanRoute
-  '/pay/thanks': typeof PayThanksRoute
+  '/areas/$slug': typeof AreasSlugRoute
+  '/invoice/$id': typeof InvoiceIdRoute
+  '/services/$slug': typeof ServicesSlugRoute
   '/admin': typeof AdminIndexRoute
-  '/api/admin/invoices': typeof ApiAdminInvoicesRoute
-  '/api/admin/leads': typeof ApiAdminLeadsRoute
-  '/api/admin/pixels': typeof ApiAdminPixelsRoute
+  '/api/admin/login': typeof ApiAdminLoginRoute
+  '/api/admin/logout': typeof ApiAdminLogoutRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/invoices/$id': typeof ApiInvoicesIdRoute
+  '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
-  '/api/whop/leads': typeof ApiWhopLeadsRoute
-  '/api/whop/webhook': typeof ApiWhopWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/invoices': typeof AdminInvoicesRoute
   '/admin/leads': typeof AdminLeadsRoute
   '/admin/pixels': typeof AdminPixelsRoute
-  '/api/invoices': typeof ApiInvoicesRoute
-  '/api/leads': typeof ApiLeadsRoute
+  '/api/events': typeof ApiEventsRoute
+  '/api/invoices': typeof ApiInvoicesRouteWithChildren
+  '/api/leads': typeof ApiLeadsRouteWithChildren
   '/api/pixels': typeof ApiPixelsRoute
-  '/api/track': typeof ApiTrackRoute
-  '/pay/$plan': typeof PayPlanRoute
-  '/pay/thanks': typeof PayThanksRoute
+  '/areas/$slug': typeof AreasSlugRoute
+  '/invoice/$id': typeof InvoiceIdRoute
+  '/services/$slug': typeof ServicesSlugRoute
   '/admin/': typeof AdminIndexRoute
-  '/api/admin/invoices': typeof ApiAdminInvoicesRoute
-  '/api/admin/leads': typeof ApiAdminLeadsRoute
-  '/api/admin/pixels': typeof ApiAdminPixelsRoute
+  '/api/admin/login': typeof ApiAdminLoginRoute
+  '/api/admin/logout': typeof ApiAdminLogoutRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/invoices/$id': typeof ApiInvoicesIdRoute
+  '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
-  '/api/whop/leads': typeof ApiWhopLeadsRoute
-  '/api/whop/webhook': typeof ApiWhopWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/admin/invoices'
     | '/admin/leads'
     | '/admin/pixels'
+    | '/api/events'
     | '/api/invoices'
     | '/api/leads'
     | '/api/pixels'
-    | '/api/track'
-    | '/pay/$plan'
-    | '/pay/thanks'
+    | '/areas/$slug'
+    | '/invoice/$id'
+    | '/services/$slug'
     | '/admin/'
-    | '/api/admin/invoices'
-    | '/api/admin/leads'
-    | '/api/admin/pixels'
+    | '/api/admin/login'
+    | '/api/admin/logout'
+    | '/api/admin/session'
+    | '/api/invoices/$id'
+    | '/api/leads/$id'
     | '/api/resend/webhook'
-    | '/api/whop/leads'
-    | '/api/whop/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/admin/invoices'
     | '/admin/leads'
     | '/admin/pixels'
+    | '/api/events'
     | '/api/invoices'
     | '/api/leads'
     | '/api/pixels'
-    | '/api/track'
-    | '/pay/$plan'
-    | '/pay/thanks'
+    | '/areas/$slug'
+    | '/invoice/$id'
+    | '/services/$slug'
     | '/admin'
-    | '/api/admin/invoices'
-    | '/api/admin/leads'
-    | '/api/admin/pixels'
+    | '/api/admin/login'
+    | '/api/admin/logout'
+    | '/api/admin/session'
+    | '/api/invoices/$id'
+    | '/api/leads/$id'
     | '/api/resend/webhook'
-    | '/api/whop/leads'
-    | '/api/whop/webhook'
   id:
     | '__root__'
     | '/'
+    | '/admin'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/admin/invoices'
     | '/admin/leads'
     | '/admin/pixels'
+    | '/api/events'
     | '/api/invoices'
     | '/api/leads'
     | '/api/pixels'
-    | '/api/track'
-    | '/pay/$plan'
-    | '/pay/thanks'
+    | '/areas/$slug'
+    | '/invoice/$id'
+    | '/services/$slug'
     | '/admin/'
-    | '/api/admin/invoices'
-    | '/api/admin/leads'
-    | '/api/admin/pixels'
+    | '/api/admin/login'
+    | '/api/admin/logout'
+    | '/api/admin/session'
+    | '/api/invoices/$id'
+    | '/api/leads/$id'
     | '/api/resend/webhook'
-    | '/api/whop/leads'
-    | '/api/whop/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminInvoicesRoute: typeof AdminInvoicesRoute
-  AdminLeadsRoute: typeof AdminLeadsRoute
-  AdminPixelsRoute: typeof AdminPixelsRoute
-  ApiInvoicesRoute: typeof ApiInvoicesRoute
-  ApiLeadsRoute: typeof ApiLeadsRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiEventsRoute: typeof ApiEventsRoute
+  ApiInvoicesRoute: typeof ApiInvoicesRouteWithChildren
+  ApiLeadsRoute: typeof ApiLeadsRouteWithChildren
   ApiPixelsRoute: typeof ApiPixelsRoute
-  ApiTrackRoute: typeof ApiTrackRoute
-  PayPlanRoute: typeof PayPlanRoute
-  PayThanksRoute: typeof PayThanksRoute
-  AdminIndexRoute: typeof AdminIndexRoute
-  ApiAdminInvoicesRoute: typeof ApiAdminInvoicesRoute
-  ApiAdminLeadsRoute: typeof ApiAdminLeadsRoute
-  ApiAdminPixelsRoute: typeof ApiAdminPixelsRoute
+  AreasSlugRoute: typeof AreasSlugRoute
+  InvoiceIdRoute: typeof InvoiceIdRoute
+  ServicesSlugRoute: typeof ServicesSlugRoute
+  ApiAdminLoginRoute: typeof ApiAdminLoginRoute
+  ApiAdminLogoutRoute: typeof ApiAdminLogoutRoute
+  ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   ApiResendWebhookRoute: typeof ApiResendWebhookRoute
-  ApiWhopLeadsRoute: typeof ApiWhopLeadsRoute
-  ApiWhopWebhookRoute: typeof ApiWhopWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -260,32 +304,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
-      path: '/admin'
+      path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/invoices': {
       id: '/admin/invoices'
-      path: '/admin/invoices'
+      path: '/invoices'
       fullPath: '/admin/invoices'
       preLoaderRoute: typeof AdminInvoicesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/leads': {
       id: '/admin/leads'
-      path: '/admin/leads'
+      path: '/leads'
       fullPath: '/admin/leads'
       preLoaderRoute: typeof AdminLeadsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/pixels': {
       id: '/admin/pixels'
-      path: '/admin/pixels'
+      path: '/pixels'
       fullPath: '/admin/pixels'
       preLoaderRoute: typeof AdminPixelsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/api/events': {
+      id: '/api/events'
+      path: '/api/events'
+      fullPath: '/api/events'
+      preLoaderRoute: typeof ApiEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/invoices': {
@@ -309,47 +381,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPixelsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/track': {
-      id: '/api/track'
-      path: '/api/track'
-      fullPath: '/api/track'
-      preLoaderRoute: typeof ApiTrackRouteImport
+    '/areas/$slug': {
+      id: '/areas/$slug'
+      path: '/areas/$slug'
+      fullPath: '/areas/$slug'
+      preLoaderRoute: typeof AreasSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pay/$plan': {
-      id: '/pay/$plan'
-      path: '/pay/$plan'
-      fullPath: '/pay/$plan'
-      preLoaderRoute: typeof PayPlanRouteImport
+    '/invoice/$id': {
+      id: '/invoice/$id'
+      path: '/invoice/$id'
+      fullPath: '/invoice/$id'
+      preLoaderRoute: typeof InvoiceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pay/thanks': {
-      id: '/pay/thanks'
-      path: '/pay/thanks'
-      fullPath: '/pay/thanks'
-      preLoaderRoute: typeof PayThanksRouteImport
+    '/services/$slug': {
+      id: '/services/$slug'
+      path: '/services/$slug'
+      fullPath: '/services/$slug'
+      preLoaderRoute: typeof ServicesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/admin/invoices': {
-      id: '/api/admin/invoices'
-      path: '/api/admin/invoices'
-      fullPath: '/api/admin/invoices'
-      preLoaderRoute: typeof ApiAdminInvoicesRouteImport
+    '/api/admin/login': {
+      id: '/api/admin/login'
+      path: '/api/admin/login'
+      fullPath: '/api/admin/login'
+      preLoaderRoute: typeof ApiAdminLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/admin/leads': {
-      id: '/api/admin/leads'
-      path: '/api/admin/leads'
-      fullPath: '/api/admin/leads'
-      preLoaderRoute: typeof ApiAdminLeadsRouteImport
+    '/api/admin/logout': {
+      id: '/api/admin/logout'
+      path: '/api/admin/logout'
+      fullPath: '/api/admin/logout'
+      preLoaderRoute: typeof ApiAdminLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/admin/pixels': {
-      id: '/api/admin/pixels'
-      path: '/api/admin/pixels'
-      fullPath: '/api/admin/pixels'
-      preLoaderRoute: typeof ApiAdminPixelsRouteImport
+    '/api/admin/session': {
+      id: '/api/admin/session'
+      path: '/api/admin/session'
+      fullPath: '/api/admin/session'
+      preLoaderRoute: typeof ApiAdminSessionRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/invoices/$id': {
+      id: '/api/invoices/$id'
+      path: '/$id'
+      fullPath: '/api/invoices/$id'
+      preLoaderRoute: typeof ApiInvoicesIdRouteImport
+      parentRoute: typeof ApiInvoicesRoute
+    }
+    '/api/leads/$id': {
+      id: '/api/leads/$id'
+      path: '/$id'
+      fullPath: '/api/leads/$id'
+      preLoaderRoute: typeof ApiLeadsIdRouteImport
+      parentRoute: typeof ApiLeadsRoute
     }
     '/api/resend/webhook': {
       id: '/api/resend/webhook'
@@ -358,41 +444,65 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiResendWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/whop/leads': {
-      id: '/api/whop/leads'
-      path: '/api/whop/leads'
-      fullPath: '/api/whop/leads'
-      preLoaderRoute: typeof ApiWhopLeadsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/whop/webhook': {
-      id: '/api/whop/webhook'
-      path: '/api/whop/webhook'
-      fullPath: '/api/whop/webhook'
-      preLoaderRoute: typeof ApiWhopWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+interface AdminRouteChildren {
+  AdminInvoicesRoute: typeof AdminInvoicesRoute
+  AdminLeadsRoute: typeof AdminLeadsRoute
+  AdminPixelsRoute: typeof AdminPixelsRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
   AdminInvoicesRoute: AdminInvoicesRoute,
   AdminLeadsRoute: AdminLeadsRoute,
   AdminPixelsRoute: AdminPixelsRoute,
-  ApiInvoicesRoute: ApiInvoicesRoute,
-  ApiLeadsRoute: ApiLeadsRoute,
-  ApiPixelsRoute: ApiPixelsRoute,
-  ApiTrackRoute: ApiTrackRoute,
-  PayPlanRoute: PayPlanRoute,
-  PayThanksRoute: PayThanksRoute,
   AdminIndexRoute: AdminIndexRoute,
-  ApiAdminInvoicesRoute: ApiAdminInvoicesRoute,
-  ApiAdminLeadsRoute: ApiAdminLeadsRoute,
-  ApiAdminPixelsRoute: ApiAdminPixelsRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface ApiInvoicesRouteChildren {
+  ApiInvoicesIdRoute: typeof ApiInvoicesIdRoute
+}
+
+const ApiInvoicesRouteChildren: ApiInvoicesRouteChildren = {
+  ApiInvoicesIdRoute: ApiInvoicesIdRoute,
+}
+
+const ApiInvoicesRouteWithChildren = ApiInvoicesRoute._addFileChildren(
+  ApiInvoicesRouteChildren,
+)
+
+interface ApiLeadsRouteChildren {
+  ApiLeadsIdRoute: typeof ApiLeadsIdRoute
+}
+
+const ApiLeadsRouteChildren: ApiLeadsRouteChildren = {
+  ApiLeadsIdRoute: ApiLeadsIdRoute,
+}
+
+const ApiLeadsRouteWithChildren = ApiLeadsRoute._addFileChildren(
+  ApiLeadsRouteChildren,
+)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiEventsRoute: ApiEventsRoute,
+  ApiInvoicesRoute: ApiInvoicesRouteWithChildren,
+  ApiLeadsRoute: ApiLeadsRouteWithChildren,
+  ApiPixelsRoute: ApiPixelsRoute,
+  AreasSlugRoute: AreasSlugRoute,
+  InvoiceIdRoute: InvoiceIdRoute,
+  ServicesSlugRoute: ServicesSlugRoute,
+  ApiAdminLoginRoute: ApiAdminLoginRoute,
+  ApiAdminLogoutRoute: ApiAdminLogoutRoute,
+  ApiAdminSessionRoute: ApiAdminSessionRoute,
   ApiResendWebhookRoute: ApiResendWebhookRoute,
-  ApiWhopLeadsRoute: ApiWhopLeadsRoute,
-  ApiWhopWebhookRoute: ApiWhopWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

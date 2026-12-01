@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { invoicesResponse } from "@/server/admin-api";
+import { invoicesGet, invoicesPost } from "@/server/api";
 
-/** Spec-named endpoint behind `/admin/invoices`; `/api/admin/invoices` is an alias. */
 export const Route = createFileRoute("/api/invoices")({
   server: {
     handlers: {
-      POST: ({ request }) => invoicesResponse(request),
+      GET: ({ request }) => invoicesGet(request),
+      POST: ({ request }) => invoicesPost(request),
     },
   },
 });

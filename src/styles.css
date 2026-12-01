@@ -689,46 +689,6 @@
     transition-duration: 0.07s;
   }
 
-  /* The payment form sits in a sheet of its own, not just an outlined box: a
-     contact shadow plus two wide, warm layers lift it off the page. Layered
-     rather than one blur, so the edge stays crisp and the form reads as a
-     physical card the buyer is filling in.
-
-     The panel is a deliberate light island even in dark mode. Whop renders its
-     checkout in the light appearance, and its summary surface is transparent,
-     so a dark panel would show its dark text on itself. Resetting the tokens
-     here — rather than only painting the background — also keeps the skeleton
-     and the phone line inside the card dark-on-light. */
-  .checkout-card {
-    --background: oklch(0.988 0.005 84);
-    --foreground: oklch(0.155 0.012 58);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.155 0.012 58);
-    --muted: oklch(0.93 0.012 81);
-    --muted-foreground: oklch(0.37 0.014 60);
-    --border: oklch(0.76 0.012 74);
-    --input: oklch(0.63 0.014 74);
-    --primary-foreground: oklch(0.995 0.003 84);
-    --copper: oklch(0.455 0.118 45);
-    --copper-hover: oklch(0.385 0.104 44);
-    --copper-soft: oklch(0.925 0.022 62);
-
-    color: var(--foreground);
-    background-color: var(--card);
-    border: 1px solid var(--border);
-    box-shadow:
-      0 1px 2px oklch(0.18 0.02 40 / 8%),
-      0 18px 38px -26px oklch(0.18 0.025 40 / 26%),
-      0 44px 88px -56px oklch(0.18 0.025 40 / 22%);
-  }
-  .dark .checkout-card {
-    border-color: oklch(1 0 0 / 16%);
-    box-shadow:
-      0 1px 2px oklch(0 0 0 / 42%),
-      0 22px 48px -26px oklch(0 0 0 / 62%),
-      0 56px 100px -60px oklch(0 0 0 / 58%);
-  }
-
   /* Dark-mode corrections for rules that assume a white surface. */
   .dark .card-lift:hover {
     background-color: oklch(0.315 0.05 32);

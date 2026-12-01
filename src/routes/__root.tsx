@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -11,7 +12,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { siteConfig, fullAddress } from "@/config/site.config";
+import { trackEvent } from "@/lib/track";
 
 function NotFoundComponent() {
   return (
@@ -38,16 +40,11 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
@@ -73,45 +70,41 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+const pageTitle = `${siteConfig.company.name} | Roof Repair, Replacement & Storm Damage`;
+const pageDescription = `${siteConfig.company.name} repairs, replaces and inspects roofs across ${siteConfig.company.city} and surrounding communities. Free estimates, 24/7 storm response and a ${siteConfig.company.rating}-star local reputation.`;
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vanguard Roofing" },
-      {
-        name: "description",
-        content: "Locally owned roofing specialists protecting Springfield-area homes since 2004.",
-      },
-      { property: "og:title", content: "Vanguard Roofing" },
-      {
-        property: "og:description",
-        content: "Locally owned roofing specialists protecting Springfield-area homes since 2004.",
-      },
+      { title: pageTitle },
+      { name: "description", content: pageDescription },
+      { name: "theme-color", content: "#fdfcf8" },
+      { property: "og:site_name", content: siteConfig.company.name },
+      { property: "og:title", content: pageTitle },
+      { property: "og:description", content: pageDescription },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: siteConfig.siteUrl },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: pageTitle },
+      { name: "twitter:description", content: pageDescription },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      { rel: "stylesheet", href: appCss },
+      { rel: "canonical", href: siteConfig.siteUrl },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap",
       },
-      { rel: "icon", href: "/favicon-32.png?v=20261117", type: "image/png", sizes: "32x32" },
-      { rel: "icon", href: "/favicon.png?v=20261117", type: "image/png", sizes: "96x96" },
-      { rel: "icon", href: "/icon-512.png?v=20261117", type: "image/png", sizes: "512x512" },
+      { rel: "icon", href: "/favicon-32.png?v=20261130", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.png?v=20261130", type: "image/png", sizes: "96x96" },
+      { rel: "icon", href: "/icon-512.png?v=20261130", type: "image/png", sizes: "512x512" },
       {
         rel: "apple-touch-icon",
-        href: "/apple-touch-icon.png?v=20261117",
+        href: "/apple-touch-icon.png?v=20261130",
         sizes: "180x180",
       },
     ],
@@ -123,17 +116,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "RoofingContractor",
+    name: siteConfig.company.name,
+    url: siteConfig.siteUrl,
+    telephone: siteConfig.company.phoneDisplay,
+    email: siteConfig.company.email,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: siteConfig.company.address,
+      addressLocality: siteConfig.company.city,
+      addressRegion: siteConfig.company.state,
+      postalCode: siteConfig.company.zip,
+    },
+    areaServed: siteConfig.serviceAreas.map((area) => area.city),
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: siteConfig.company.rating,
+      reviewCount: siteConfig.company.reviewCount,
+    },
+    description: `${siteConfig.company.name} provides roof repair, replacement, inspections and 24/7 storm response in ${siteConfig.company.city} and surrounding areas.`,
+    addressText: fullAddress,
+  };
+
   return (
     <html lang="en">
       <head>
-        {/*
-          Light only. The palette was drawn on paper, and the theme switch was
-          removed by request — so nothing here reads a stored choice any more.
-          (The `.dark` token block in styles.css is kept for a future switch, but
-          no class is ever added, which also means a visitor who once toggled
-          dark cannot get stuck in it.)
-        */}
         <HeadContent />
+        <script
+          type="application/ld+json"
+          // Author-controlled config; no visitor input reaches this string.
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
       </head>
       <body>
         {children}
@@ -145,10 +160,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  useEffect(() => {
+    trackEvent("page_view", pathname);
+  }, [pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
   );

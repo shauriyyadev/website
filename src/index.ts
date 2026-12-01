@@ -6,9 +6,9 @@ import { renderErrorPage } from "./lib/error-page";
 /**
  * SSR entry.
  *
- * TanStack Start builds this to `dist/server/index.js`, which is the entry Whop
- * hosting loads, so the file is named `index` on purpose — see the
- * `tanstackStart.server.entry` setting in vite.config.ts.
+ * TanStack Start builds this through Nitro into `.output/server/index.mjs`, the
+ * Node server started by `npm start`. The file is named `index` on purpose — see
+ * the `server.entry` setting in vite.config.ts.
  *
  * It wraps TanStack's handler so a catastrophic SSR failure returns a real HTML
  * error page instead of a bare JSON 500.

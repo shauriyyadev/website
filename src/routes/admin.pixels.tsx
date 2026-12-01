@@ -1,14 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2, RefreshCw } from "lucide-react";
-import { AdminButton, AdminError, AdminShell } from "@/components/admin-shell";
+import {
+  Activity,
+  Calculator,
+  FileText,
+  Loader2,
+  MousePointerClick,
+  Phone,
+  RefreshCw,
+  SearchCheck,
+  Users,
+} from "lucide-react";
+import { AdminButton, AdminError, AdminPage } from "@/components/admin-shell";
+import { siteConfig } from "@/config/site.config";
 
 /**
- * `/admin/pixels` — what the pixel fired, newest first.
+ * `/admin/pixels` — the first-party conversion stream.
  *
- * Whop's event stream is merged with the local mirror of `whop.track`
- * (`POST /api/track`): the first is the real analytics record, the second makes
- * the page useful within seconds instead of after Whop's ingestion delay.
+ * Every event is posted by `src/lib/track.ts` to `/api/events` and stored beside
+ * leads and invoices. No third-party pixel is required, so the numbers survive
+ * ad-blockers and work in local development.
  */
 
 type PixelEvent = {
@@ -22,24 +33,30 @@ type PixelEvent = {
 export const Route = createFileRoute("/admin/pixels")({
   head: () => ({
     meta: [
-      { title: "Pixel & tracking events · Vanguard Roofing (internal)" },
+      { title: `Events · ${siteConfig.company.name}` },
       { name: "robots", content: "noindex,nofollow" },
     ],
   }),
-  component: PixelsPage,
+  component: EventsPage,
 });
 
 function eventTone(name: string): string {
   const gray = "border-border bg-secondary text-secondary-foreground";
-  if (name.startsWith("pixel.page") || name.startsWith("page.store")) return gray;
-  if (name.includes("checkout") || name.includes("deposit")) {
-    return "border-[oklch(0.78_0.1_70/50%)] bg-[oklch(0.97_0.04_80)] text-[oklch(0.4_0.1_60)]";
-  }
-  if (name.includes("invoice") || name.includes("paid")) {
-    return "border-[oklch(0.74_0.1_155/45%)] bg-[oklch(0.96_0.035_158)] text-[oklch(0.36_0.09_158)]";
-  }
-  if (name.includes("identify") || name.includes("lead") || name.includes("estimate")) {
+  if (name === "page_view") return gray;
+  if (name === "estimate_requested") {
     return "border-[oklch(0.72_0.1_250/45%)] bg-[oklch(0.96_0.025_250)] text-[oklch(0.36_0.1_255)]";
+  }
+  if (name === "emergency_call_clicked") {
+    return "border-[oklch(0.74_0.15_28/45%)] bg-[oklch(0.97_0.03_28)] text-[oklch(0.45_0.16_28)]";
+  }
+  if (name === "calculator_completed") {
+    return "border-[oklch(0.75_0.11_70/45%)] bg-[oklch(0.97_0.04_80)] text-[oklch(0.43_0.1_65)]";
+  }
+  if (name === "invoice_created" || name === "invoice_paid") {
+    return "border-[oklch(0.72_0.1_155/45%)] bg-[oklch(0.96_0.035_158)] text-[oklch(0.36_0.09_158)]";
+  }
+  if (name === "service_viewed") {
+    return "border-[oklch(0.74_0.1_40/45%)] bg-[oklch(0.97_0.03_55)] text-[oklch(0.42_0.13_40)]";
   }
   return gray;
 }
@@ -56,25 +73,25 @@ function formatTime(iso: string): string {
   });
 }
 
-function PixelsPage() {
+function EventsPage() {
   const [items, setItems] = useState<PixelEvent[]>([]);
   const [checkedAt, setCheckedAt] = useState("");
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
 
-  const load = useCallback(async () => {
-    setState("loading");
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setState("loading");
     setError(null);
 
     try {
-      const response = await fetch("/api/pixels", { cache: "no-store" });
-      const body = (await response.json()) as {
+      const response = await fetch("/api/events", { cache: "no-store" });
+      const body = (await response.json().catch(() => ({}))) as {
         items?: PixelEvent[];
         checkedAt?: string;
         error?: string;
       };
       if (!response.ok) throw new Error(body.error ?? "Could not load events.");
-
       setItems(body.items ?? []);
       setCheckedAt(body.checkedAt ?? new Date().toISOString());
       setState("ready");
@@ -88,35 +105,121 @@ function PixelsPage() {
     void load();
   }, [load]);
 
+  const counts = useMemo(() => {
+    const byName = (name: string) => items.filter((event) => event.name === name).length;
+    const pageViews = byName("page_view");
+    const estimates = byName("estimate_requested");
+    return {
+      total: items.length,
+      pageViews,
+      estimates,
+      calls: byName("emergency_call_clicked"),
+      calculators: byName("calculator_completed"),
+      serviceViews: byName("service_viewed"),
+      invoiceEvents: byName("invoice_created") + byName("invoice_paid"),
+      conversion: pageViews > 0 ? (estimates / pageViews) * 100 : 0,
+    };
+  }, [items]);
+
+  const visible = useMemo(
+    () => (filter === "all" ? items : items.filter((event) => event.name === filter)),
+    [filter, items],
+  );
+
+  const eventNames = useMemo(
+    () => Array.from(new Set(items.map((event) => event.name))).sort(),
+    [items],
+  );
+
   return (
-    <AdminShell
-      title="Pixel & tracking events"
+    <AdminPage
+      title="Events"
       subtitle={
         <>
-          Last 24 hours, most recent first. Whop&apos;s ingestion takes ~45–60s, so a visit from
-          just now may not show up yet.
-          {checkedAt ? (
-            <span className="mt-1 block text-[0.6875rem] text-muted-foreground/80">
-              Checked at {formatTime(checkedAt)}
-            </span>
-          ) : null}
+          The conversion stream from the public site, newest first. Events are first-party:{" "}
+          <code className="text-foreground">trackEvent()</code> posts to{" "}
+          <code className="text-foreground">/api/events</code> and the CRM keeps the last 1,000.
         </>
       }
       actions={
-        <AdminButton onClick={() => void load()} disabled={state === "loading"}>
+        <AdminButton onClick={() => void load(true)} disabled={state === "loading"}>
           {state === "loading" ? (
-            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3.5 w-3.5" />
           )}
           Refresh
         </AdminButton>
       }
     >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "All events", value: counts.total, note: "Last 1,000 kept", icon: Activity },
+          { label: "Page views", value: counts.pageViews, note: "Every route", icon: MousePointerClick },
+          { label: "Estimate requests", value: counts.estimates, note: "Lead form submits", icon: Users },
+          { label: "Emergency calls", value: counts.calls, note: "Tap-to-call clicks", icon: Phone },
+        ].map((kpi) => (
+          <div key={kpi.label} className="rounded-xl border border-border/80 bg-card p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[0.625rem] font-bold uppercase tracking-[0.13em] text-muted-foreground">
+                {kpi.label}
+              </p>
+              <kpi.icon className="h-4 w-4 text-copper/70" />
+            </div>
+            <p className="numeral mt-3 text-[2rem] font-semibold leading-none">{kpi.value}</p>
+            <p className="mt-1.5 text-[0.6875rem] text-muted-foreground">{kpi.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card px-4 py-3">
+          <Calculator className="h-4 w-4 text-copper" />
+          <p className="text-[0.75rem] text-muted-foreground">
+            <strong className="text-foreground">{counts.calculators}</strong> calculator completions
+          </p>
+        </div>
+        <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card px-4 py-3">
+          <SearchCheck className="h-4 w-4 text-copper" />
+          <p className="text-[0.75rem] text-muted-foreground">
+            <strong className="text-foreground">{counts.serviceViews}</strong> service views
+          </p>
+        </div>
+        <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-card px-4 py-3">
+          <FileText className="h-4 w-4 text-copper" />
+          <p className="text-[0.75rem] text-muted-foreground">
+            <strong className="text-foreground">{counts.invoiceEvents}</strong> invoice events ·{" "}
+            <strong className="text-foreground">{counts.conversion.toFixed(1)}%</strong> view→lead
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-center gap-2 text-[0.6875rem] font-bold text-muted-foreground">
+          Show
+          <select
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            className="field !h-9 !w-auto !py-0 !text-[0.75rem] font-semibold"
+          >
+            <option value="all">All events</option>
+            {eventNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-[0.6875rem] text-muted-foreground">
+          {visible.length} shown
+          {checkedAt ? ` · checked ${formatTime(checkedAt)}` : ""}
+        </p>
+      </div>
+
       {error ? <AdminError>{error}</AdminError> : null}
 
-      <div className="mt-1 overflow-x-auto rounded-xl border border-border/80 bg-card">
-        <table className="w-full border-collapse text-left sm:min-w-[34rem]">
+      <div className="mt-4 overflow-x-auto rounded-xl border border-border/80 bg-card">
+        <table className="w-full border-collapse text-left sm:min-w-[38rem]">
           <thead>
             <tr className="border-b border-border/80 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-muted-foreground">
               <th scope="col" className="px-4 py-3 sm:px-5">
@@ -134,7 +237,7 @@ function PixelsPage() {
             </tr>
           </thead>
           <tbody>
-            {items.map((event) => (
+            {visible.map((event) => (
               <tr
                 key={event.id}
                 className="border-b border-border/60 text-[0.75rem] last:border-b-0 hover:bg-cream/50"
@@ -148,8 +251,6 @@ function PixelsPage() {
                   >
                     {event.name}
                   </span>
-                  {/* Narrow screens cannot fit four columns, so the page and
-                      value ride under the event pill instead of scrolling. */}
                   <p className="mt-1 break-all text-[0.625rem] text-muted-foreground sm:hidden">
                     <code>{event.page}</code>
                     {event.value ? <span> · {event.value}</span> : null}
@@ -163,15 +264,22 @@ function PixelsPage() {
                 </td>
               </tr>
             ))}
-            {state === "ready" && items.length === 0 ? (
+            {state === "ready" && visible.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-5 py-10 text-center">
-                  {" "}
-                  <p className="text-sm font-bold">No events yet.</p>
-                  <p className="mx-auto mt-1.5 max-w-sm text-[0.8125rem] leading-relaxed text-muted-foreground">
-                    Visit the site and open a service card, then refresh. Every{" "}
-                    <code>whop.track</code> call is mirrored here immediately.
+                <td colSpan={4} className="px-5 py-12 text-center">
+                  <p className="text-sm font-bold">
+                    {items.length === 0 ? "No events yet." : "Nothing matches that filter."}
                   </p>
+                  <p className="mx-auto mt-1.5 max-w-sm text-[0.8125rem] leading-relaxed text-muted-foreground">
+                    {items.length === 0
+                      ? "Visit the public site, scroll a service card, run the calculator or submit the estimate form, then refresh."
+                      : "Choose “All events” to see the full stream."}
+                  </p>
+                  {items.length === 0 ? (
+                    <a href="/" className="btn-copper mt-5 !py-2.5 text-[0.75rem]">
+                      Open the website
+                    </a>
+                  ) : null}
                 </td>
               </tr>
             ) : null}
@@ -181,10 +289,15 @@ function PixelsPage() {
 
       {state === "loading" && items.length === 0 ? (
         <p className="mt-4 flex items-center gap-2 text-[0.75rem] text-muted-foreground">
-          <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> Reading Whop&apos;s
-          event stream…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading the conversion stream…
         </p>
       ) : null}
-    </AdminShell>
+
+      <p className="mt-4 text-[0.6875rem] leading-relaxed text-muted-foreground">
+        Required events: <code>page_view</code>, <code>emergency_call_clicked</code>,{" "}
+        <code>calculator_completed</code>, <code>estimate_requested</code>,{" "}
+        <code>service_viewed</code> and <code>invoice_created</code>.
+      </p>
+    </AdminPage>
   );
 }

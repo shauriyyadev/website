@@ -1,49 +1,45 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { cloudflare } from "@cloudflare/vite-plugin";
-import { whop } from "@whop/cli/vite";
-import type { Plugin } from "vite";
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import viteReact from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
 
 /**
- * The Cloudflare plugin writes `dist/server/.dev.vars` from the local
- * environment, which would upload real secrets inside the build archive.
- * Secrets belong in `whop apps secrets`, injected at runtime — never in a file
- * that ships. Deleted after the bundle is written and before Whop packs it.
+ * Independent Node build.
+ *
+ * `npm run build` writes a self-contained Nitro server to `.output/`; run it
+ * with `npm start` on any VPS, container or Node host. There is no platform
+ * plugin and no deploy CLI in the dependency tree.
  */
-function stripDevVars(): Plugin {
-  return {
-    name: "strip-dev-vars",
-    apply: "build",
-    writeBundle() {
-      const file = path.resolve("dist/server/.dev.vars");
-      if (existsSync(file)) rmSync(file, { force: true });
-    },
-  };
-}
-
 export default defineConfig({
-  plugins: [
-    // Whop hosting runs builds as Cloudflare Workers. This has to come before
-    // the framework plugin (added by the config wrapper below).
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
-    // Packs dist/client + dist/server into the archive `whop apps deploy` uploads.
-    whop(),
-    stripDevVars(),
-  ],
-  // Whop hosting expects TanStack Start's own layout: client assets in
-  // dist/client, a single ESM worker at dist/server/index.js. Nitro (Lovable's
-  // default build target) emits .output/ with index.mjs instead, which the Whop
-  // packer rejects. Lovable pins its own preset inside its own builds anyway.
-  nitro: false,
-  tanstackStart: {
-    // Our SSR error wrapper, built to dist/server/index.js.
-    server: { entry: "index" },
+  server: {
+    host: "::",
+    port: 8080,
   },
+  resolve: {
+    alias: {
+      "@": path.resolve(process.cwd(), "src"),
+    },
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+    ],
+  },
+  plugins: [
+    tailwindcss(),
+    tsConfigPaths({ projects: ["./tsconfig.json"] }),
+    tanstackStart({
+      // `src/index.ts` wraps the SSR handler so a catastrophic failure returns
+      // an HTML error page instead of a bare JSON 500.
+      server: { entry: "index" },
+    }),
+    nitro({ preset: "node-server" }),
+    viteReact(),
+  ],
 });
