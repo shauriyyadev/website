@@ -15,12 +15,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-export type LeadStatus =
-  | "New Lead"
-  | "Inspection Scheduled"
-  | "Quote Sent"
-  | "Job Won"
-  | "Closed";
+export type LeadStatus = "New Lead" | "Inspection Scheduled" | "Quote Sent" | "Job Won" | "Closed";
 
 export type Lead = {
   id: string;
@@ -48,6 +43,23 @@ export type InvoiceLineItem = {
 
 export type InvoiceStatus = "Draft" | "Sent" | "Unpaid" | "Paid";
 
+export type PaymentLinkKind = "online" | "financing" | "offline";
+
+/**
+ * A payment option frozen onto the invoice at creation time. Snapshotting means
+ * changing `site.config.ts` later cannot silently change how an already-sent
+ * invoice can be paid.
+ */
+export type PaymentLink = {
+  key: string;
+  name: string;
+  kind: PaymentLinkKind;
+  description: string;
+  url: string;
+  instructions: string;
+  methods: string[];
+};
+
 export type Invoice = {
   id: string;
   name: string;
@@ -63,6 +75,8 @@ export type Invoice = {
   total: number;
   status: InvoiceStatus;
   payUrl: string;
+  /** Pricing/instructions captured when the invoice was created. */
+  paymentLinks?: PaymentLink[];
   dueDate: string;
   createdAt: string;
   updatedAt: string;
@@ -105,6 +119,7 @@ export type NewInvoice = {
   taxRate?: number;
   deposit?: number;
   payUrl?: string;
+  paymentLinks?: PaymentLink[];
   dueDate?: string;
 };
 
@@ -179,7 +194,8 @@ async function snapshot(): Promise<Db> {
 const clean = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
-const id = (prefix: string): string => `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+const id = (prefix: string): string =>
+  `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 function nextInvoiceId(db: Db): string {
   const year = new Date().getFullYear();
@@ -227,7 +243,10 @@ export async function getLead(leadId: string): Promise<Lead | undefined> {
   return db.leads.find((lead) => lead.id === leadId);
 }
 
-export function updateLead(leadId: string, patch: { status?: LeadStatus }): Promise<Lead | undefined> {
+export function updateLead(
+  leadId: string,
+  patch: { status?: LeadStatus },
+): Promise<Lead | undefined> {
   return withDb((db) => {
     const lead = db.leads.find((item) => item.id === leadId);
     if (!lead) return undefined;
@@ -261,7 +280,11 @@ export function recordInvoiceEvent(
   name: "invoice_created" | "invoice_paid",
   invoice: { id: string; total: number },
 ): Promise<EventRecord> {
-  return createEvent(name, "/admin/invoices", `$${invoice.total.toLocaleString("en-US")} · ${invoice.id}`);
+  return createEvent(
+    name,
+    "/admin/invoices",
+    `$${invoice.total.toLocaleString("en-US")} · ${invoice.id}`,
+  );
 }
 
 export function createInvoice(input: NewInvoice): Promise<Invoice> {
@@ -276,16 +299,32 @@ export function createInvoice(input: NewInvoice): Promise<Invoice> {
       }))
       .filter((item) => item.quantity > 0);
 
-    const subtotal = Math.round(
-      lineItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) * 100,
-    ) / 100;
+    const subtotal =
+      Math.round(lineItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0) * 100) /
+      100;
     const taxRate = Math.max(0, Math.min(50, Number(input.taxRate) || 0));
     const tax = Math.round(subtotal * (taxRate / 100) * 100) / 100;
     const deposit = Math.max(0, Math.round((Number(input.deposit) || 0) * 100) / 100);
     const total = Math.max(0, Math.round((subtotal + tax - deposit) * 100) / 100);
     const dueDate =
-      clean(input.dueDate, 40) ||
-      new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+      clean(input.dueDate, 40) || new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+
+    const paymentLinks: PaymentLink[] = (input.paymentLinks ?? [])
+      .map((link) => ({
+        key: clean(link.key, 40) || "custom",
+        name: clean(link.name, 80) || "Pay online",
+        kind: link.kind,
+        description: clean(link.description, 200),
+        url: clean(link.url, 1000),
+        instructions: clean(link.instructions, 500),
+        methods: Array.isArray(link.methods)
+          ? link.methods
+              .map((method) => clean(method, 80))
+              .filter(Boolean)
+              .slice(0, 8)
+          : [],
+      }))
+      .filter((link) => link.url || link.instructions);
 
     const invoice: Invoice = {
       id: nextInvoiceId(db),
@@ -301,7 +340,8 @@ export function createInvoice(input: NewInvoice): Promise<Invoice> {
       deposit,
       total,
       status: "Draft",
-      payUrl: clean(input.payUrl, 500),
+      payUrl: clean(input.payUrl, 500) || paymentLinks.find((link) => link.url)?.url || "",
+      paymentLinks,
       dueDate,
       createdAt: now,
       updatedAt: now,
@@ -322,7 +362,10 @@ export async function getInvoice(invoiceId: string): Promise<Invoice | undefined
   return db.invoices.find((invoice) => invoice.id === invoiceId);
 }
 
-export function markInvoiceStatus(invoiceId: string, status: InvoiceStatus): Promise<Invoice | undefined> {
+export function markInvoiceStatus(
+  invoiceId: string,
+  status: InvoiceStatus,
+): Promise<Invoice | undefined> {
   return withDb((db) => {
     const invoice = db.invoices.find((item) => item.id === invoiceId);
     if (!invoice) return undefined;

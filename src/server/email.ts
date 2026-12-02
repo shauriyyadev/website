@@ -119,7 +119,9 @@ export function renderLeadEmail(lead: Lead, reference: string) {
     ["Service", lead.service],
     ["Urgency", lead.urgency],
     ...(lead.address ? ([["Property", lead.address]] as Array<[string, string]>) : []),
-    ...(lead.estimateRange ? ([["Estimate range", lead.estimateRange]] as Array<[string, string]>) : []),
+    ...(lead.estimateRange
+      ? ([["Estimate range", lead.estimateRange]] as Array<[string, string]>)
+      : []),
     ...(lead.phone ? ([["Phone", lead.phone]] as Array<[string, string]>) : []),
   ];
 
@@ -176,6 +178,27 @@ export function renderInvoiceEmail(invoice: Invoice, publicUrl: string) {
     ? `<tr><td style="padding:24px 32px 0;"><a href="${escapeHtml(invoice.payUrl)}" style="display:inline-block;background:#8a3a12;color:#fff7ec;font:700 14px/1 Helvetica,Arial,sans-serif;text-decoration:none;padding:14px 24px;border-radius:999px;">Pay online</a></td></tr>`
     : "";
 
+  const allPaymentLinks = invoice.paymentLinks ?? [];
+  const otherOnline = allPaymentLinks
+    .filter((link) => link.url && link.url !== invoice.payUrl)
+    .slice(0, 4);
+  const manualMethods = allPaymentLinks.filter((link) => !link.url).slice(0, 4);
+  const otherOnlineHtml =
+    otherOnline.length > 0
+      ? `<tr><td style="padding:14px 32px 0;font:400 12px/1.6 Helvetica,Arial,sans-serif;color:#6b5a49;">Other online options: ${otherOnline
+          .map(
+            (link) =>
+              `<a href="${escapeHtml(link.url)}" style="color:#8a3a12;">${escapeHtml(link.name)}</a>`,
+          )
+          .join(" · ")}</td></tr>`
+      : "";
+  const manualHtml =
+    manualMethods.length > 0
+      ? `<tr><td style="padding:10px 32px 0;font:400 12px/1.6 Helvetica,Arial,sans-serif;color:#6b5a49;">Also accepted: ${manualMethods
+          .map((link) => escapeHtml(link.name))
+          .join(" · ")}. Details are on the invoice page.</td></tr>`
+      : "";
+
   const html = shell(
     `Invoice ${invoice.id}`,
     `<tr><td style="padding:30px 32px 0;">
@@ -198,6 +221,8 @@ export function renderInvoiceEmail(invoice: Invoice, publicUrl: string) {
       </table>
     </td></tr>
     ${payButton}
+    ${otherOnlineHtml}
+    ${manualHtml}
     <tr><td style="padding:22px 32px 0;"><p style="margin:0;font:400 12px/1.6 Helvetica,Arial,sans-serif;color:#6b5a49;word-break:break-all;">View or print: <a href="${escapeHtml(publicUrl)}" style="color:#8a3a12;">${escapeHtml(publicUrl)}</a></p></td></tr>`,
   );
 
@@ -207,7 +232,8 @@ export function renderInvoiceEmail(invoice: Invoice, publicUrl: string) {
     `Due ${invoice.dueDate}`,
     "",
     ...invoice.lineItems.map(
-      (item) => `${item.description} — ${item.quantity} × ${money(item.unitPrice)} = ${money(item.quantity * item.unitPrice)}`,
+      (item) =>
+        `${item.description} — ${item.quantity} × ${money(item.unitPrice)} = ${money(item.quantity * item.unitPrice)}`,
     ),
     "",
     `Subtotal: ${money(invoice.subtotal)}`,
@@ -217,6 +243,14 @@ export function renderInvoiceEmail(invoice: Invoice, publicUrl: string) {
     "",
     `View or print: ${publicUrl}`,
     ...(invoice.payUrl ? [`Pay online: ${invoice.payUrl}`] : []),
+    ...(otherOnline.length > 0
+      ? [
+          `Other online options: ${otherOnline.map((link) => `${link.name} — ${link.url}`).join(" | ")}`,
+        ]
+      : []),
+    ...(manualMethods.length > 0
+      ? [`Also accepted: ${manualMethods.map((link) => link.name).join(", ")}`]
+      : []),
   ].join("\n");
 
   return { html, text, subject: `Invoice ${invoice.id} — ${money(invoice.total)} due` };

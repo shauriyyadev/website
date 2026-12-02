@@ -108,8 +108,10 @@ This is the only file a contractor needs to edit to rebrand the site:
 - Calculator materials and pricing
 - Reviews and before/after projects
 - Global FAQs
-- `stripePaymentLink` — blank by default; paste a Stripe Payment Link to enable
-  online payment buttons
+- `payments.providers` — US payment routes: Stripe, PayPal/Venmo, Square,
+  Authorize.net, Clover, Affirm, Wisetack, Service Finance, GreenSky, ACH, Zelle,
+  wire, check and cash. Add a hosted `url` or `instructions` to enable one; blank
+  providers stay hidden
 - `adminPassword` — demo fallback when `ADMIN_PASSWORD` is not set
 
 Adding a service or area automatically creates its page, footer link and sitemap
@@ -128,6 +130,8 @@ See `.env.example`. All variables are optional for local development.
 | `ESTIMATE_FROM_EMAIL`   | Verified Resend sender                                         |
 | `ESTIMATE_NOTIFY_EMAIL` | BCC address for new leads and invoice notifications            |
 | `RESEND_WEBHOOK_SECRET` | Svix secret for delivery events at `/api/resend/webhook`       |
+| `STRIPE_SECRET_KEY`     | Enables dynamic Stripe Checkout for the invoice balance        |
+| `STRIPE_WEBHOOK_SECRET` | Stripe signing secret for `/api/payments/stripe/webhook`       |
 
 Secrets are server-only. Never prefix them with `VITE_`.
 
@@ -162,6 +166,8 @@ Public:
 - `POST /api/leads` — create a lead and send the optional confirmation email
 - `POST /api/events` — record a conversion event
 - `GET /api/invoices/:id` — read one invoice for the public invoice page
+- `POST /api/payments/stripe/checkout` — create a Stripe Checkout Session for an invoice
+- `POST /api/payments/stripe/webhook` — verified Stripe payment webhook
 - `POST /api/resend/webhook` — verified Resend delivery webhook
 
 Admin (requires the `vanguard_admin` cookie):
@@ -187,9 +193,52 @@ and printable actions. Subscribe the webhook to `email.sent`, `email.delivered`,
 `email.delivery_delayed`, `email.bounced`, `email.complained` and `email.failed` to
 log real delivery outcomes.
 
-**Stripe.** Paste a Payment Link into `stripePaymentLink` in the config, or into the
-optional field on an individual invoice. If both are empty, the public invoice simply
-omits the pay button. No card data touches this server.
+**Hosted payment routes.** Edit `payments.providers` in
+`src/config/site.config.ts`. The template ships with US-suited routes:
+
+| Route                | Kind      | What to configure                                      |
+| -------------------- | --------- | ------------------------------------------------------ |
+| Stripe               | online    | A Payment Link, or `STRIPE_SECRET_KEY` for dynamic pay |
+| PayPal & Venmo       | online    | PayPal.me / hosted checkout link                       |
+| Square               | online    | Square payment link                                     |
+| Authorize.net        | online    | Hosted payment page / eCheck link                       |
+| Clover               | online    | Clover hosted payment link                              |
+| Affirm               | financing | Affirm merchant application link                        |
+| Wisetack             | financing | Wisetack application link                               |
+| Service Finance      | financing | Dealer application link                                 |
+| GreenSky             | financing | GreenSky application link                               |
+| ACH, Zelle, wire     | offline   | Manual instructions (routing details on request)        |
+| Check, cash          | offline   | Manual instructions                                     |
+
+A route only appears on the site and on invoices when its `url` or `instructions`
+is non-empty. That means a fresh clone shows ACH, Zelle, wire, check and cash —
+never a dead “Pay now” button. The admin invoice builder can snapshot all configured
+routes or one selected route, and accepts a per-invoice custom link override.
+
+**Dynamic Stripe Checkout.** Set `STRIPE_SECRET_KEY` and the public invoice grows a
+“Pay securely” button. The server creates a Checkout Session for the stored balance,
+with no `payment_method_types` override, so cards, Apple Pay, Google Pay and ACH
+follow the Stripe Dashboard's US settings. The customer returns to
+`/invoice/:id?payment=success`; the page re-reads a few times while the webhook lands.
+
+Set `STRIPE_WEBHOOK_SECRET` and point a Stripe webhook at
+`https://your-domain.com/api/payments/stripe/webhook` for
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`. Verified
+events mark the invoice Paid and write an `invoice_paid` event. The handler checks the
+raw-body signature, so do not put a body parser in front of it. For local testing:
+
+```bash
+stripe listen --forward-to localhost:8080/api/payments/stripe/webhook
+```
+
+**PCI and trust.** Hosted links and Stripe Checkout keep card data off this server.
+Never collect card numbers in the lead form, by email, or by text. Financing is always
+“subject to lender approval”, and manual instructions should never include full bank
+account numbers in the repository.
+
+Invoices store a `paymentLinks` snapshot at creation time. Changing the config later
+does not alter how an already-sent invoice can be paid; use the admin custom-link
+override when one customer needs a different route.
 
 ---
 
@@ -220,9 +269,11 @@ data/db.json                created at runtime (gitignored)
    and `public/icon-512.png` if you want a custom mark.
 3. Set `siteUrl` to the production domain so canonical URLs, JSON-LD and the sitemap
    are correct.
-4. Set `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` in the host's environment.
-5. Point `DATA_FILE` at a persistent volume if the host has an ephemeral filesystem.
-6. Run `npm run build`, start the server, and submit the public form once to confirm
+4. Fill in `payments.providers` with the checkout links and manual instructions you
+   actually accept; remove the rest. Add `STRIPE_SECRET_KEY` only for dynamic Stripe.
+5. Set `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` in the host's environment.
+6. Point `DATA_FILE` at a persistent volume if the host has an ephemeral filesystem.
+7. Run `npm run build`, start the server, and submit the public form once to confirm
    the lead, event and invoice flow.
 
 ---

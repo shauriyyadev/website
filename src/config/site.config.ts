@@ -34,6 +34,26 @@ export type MaterialConfig = {
   description: string;
 };
 
+/**
+ * A payment route the contractor can offer. `url` is a hosted checkout or
+ * application link. `instructions` is for methods that happen outside the site
+ * (Zelle, check, cash, ACH). A provider only appears to homeowners when at least
+ * one of the two is filled in, so a blank template never shows dead buttons.
+ */
+export type PaymentProviderKind = "online" | "financing" | "offline";
+
+export type PaymentProviderConfig = {
+  key: string;
+  name: string;
+  description: string;
+  methods: string[];
+  /** Hosted checkout / application link. Leave blank for manual methods. */
+  url: string;
+  kind: PaymentProviderKind;
+  /** What the homeowner should do when there is no hosted link. */
+  instructions: string;
+};
+
 export type SiteConfig = {
   siteUrl: string;
   company: {
@@ -76,8 +96,10 @@ export type SiteConfig = {
     summary: string;
   }>;
   faqs: Array<{ question: string; answer: string }>;
-  /** Leave blank to hide online payment buttons. Paste a Stripe Payment Link to enable. */
-  stripePaymentLink: string;
+  /** US payment routes. Only providers with a URL or instructions are shown. */
+  payments: {
+    providers: PaymentProviderConfig[];
+  };
   /** Demo fallback when ADMIN_PASSWORD is not set in the environment. */
   adminPassword: string;
 };
@@ -379,7 +401,7 @@ export const siteConfig: SiteConfig = {
     {
       question: "Can I pay monthly?",
       answer:
-        "Financing depends on the lender and your approval. If online payments are enabled, the deposit link is shown at checkout. Otherwise we explain the payment options in the written estimate before any work begins.",
+        "Financing depends on the lender and your approval. Your invoice lists every payment route we accept — card, ACH, financing or in person — and the written estimate explains the terms before any work begins.",
     },
     {
       question: "What warranty do I get?",
@@ -392,7 +414,141 @@ export const siteConfig: SiteConfig = {
         "Installations run Monday to Saturday, 7:30am to 6:30pm. Leaks and storm damage are the exception: the emergency line answers 24/7, and any after-hours call-out is quoted before we start.",
     },
   ],
-  stripePaymentLink: "",
+  payments: {
+    providers: [
+      {
+        key: "stripe",
+        name: "Stripe",
+        kind: "online",
+        description: "Cards, Apple Pay, Google Pay and US bank debit in one secure checkout.",
+        methods: ["Credit & debit cards", "Apple Pay / Google Pay", "ACH bank debit"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "paypal",
+        name: "PayPal & Venmo",
+        kind: "online",
+        description: "Pay from a PayPal balance, linked bank account, card or Venmo.",
+        methods: ["PayPal", "Venmo", "Cards"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "square",
+        name: "Square",
+        kind: "online",
+        description: "Square-hosted checkout for cards, Apple Pay and Google Pay.",
+        methods: ["Credit & debit cards", "Apple Pay / Google Pay"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "authorize-net",
+        name: "Authorize.net",
+        kind: "online",
+        description: "Card and eCheck checkout through Authorize.net.",
+        methods: ["Credit & debit cards", "ACH eCheck"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "clover",
+        name: "Clover",
+        kind: "online",
+        description: "Clover hosted payment page for cards and digital wallets.",
+        methods: ["Credit & debit cards", "Apple Pay / Google Pay"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "affirm",
+        name: "Affirm",
+        kind: "financing",
+        description: "Point-of-sale financing with transparent monthly terms.",
+        methods: ["Buy now, pay later", "Monthly payments"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "wisetack",
+        name: "Wisetack",
+        kind: "financing",
+        description: "Home-improvement financing with soft-pull prequalification.",
+        methods: ["Monthly payments", "Soft credit check"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "service-finance",
+        name: "Service Finance",
+        kind: "financing",
+        description: "Roofing and home-improvement loan programs.",
+        methods: ["Home improvement loans", "Monthly payments"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "greensky",
+        name: "GreenSky",
+        kind: "financing",
+        description: "Contractor financing with a fast credit decision.",
+        methods: ["Home improvement loans", "Monthly payments"],
+        url: "",
+        instructions: "",
+      },
+      {
+        key: "ach",
+        name: "ACH bank transfer",
+        kind: "offline",
+        description: "Direct transfer from a US checking or savings account.",
+        methods: ["ACH bank transfer"],
+        url: "",
+        instructions:
+          "Ask your project manager for our ACH routing and account number before transferring. Put the invoice number in the memo.",
+      },
+      {
+        key: "zelle",
+        name: "Zelle",
+        kind: "offline",
+        description: "Same-day bank-to-bank transfer from most US banking apps.",
+        methods: ["Zelle"],
+        url: "",
+        instructions:
+          "Send Zelle to the phone number or email on this invoice. Put the invoice number in the memo.",
+      },
+      {
+        key: "wire",
+        name: "Bank wire",
+        kind: "offline",
+        description: "Domestic wire for large balances.",
+        methods: ["Domestic wire"],
+        url: "",
+        instructions:
+          "Call the office for wire instructions before sending. Include the invoice number in the reference line.",
+      },
+      {
+        key: "check",
+        name: "Check",
+        kind: "offline",
+        description: "Paper check delivered to the crew or the office.",
+        methods: ["Check"],
+        url: "",
+        instructions:
+          "Make the check payable to Vanguard Roofing, write the invoice number in the memo, and hand it to your project manager.",
+      },
+      {
+        key: "cash",
+        name: "Cash",
+        kind: "offline",
+        description: "Pay in person and get a numbered receipt.",
+        methods: ["Cash"],
+        url: "",
+        instructions:
+          "Pay the crew when the work is complete, and ask for a receipt showing the invoice number.",
+      },
+    ],
+  },
   adminPassword: "admin123",
 };
 
@@ -404,4 +560,18 @@ export function serviceBySlug(slug: string): ServiceConfig | undefined {
 
 export function areaBySlug(slug: string): ServiceAreaConfig | undefined {
   return siteConfig.serviceAreas.find((area) => area.slug === slug);
+}
+
+/** A provider is usable once it has a hosted link or manual instructions. */
+export function isPaymentProviderConfigured(provider: PaymentProviderConfig): boolean {
+  return Boolean(provider.url.trim() || provider.instructions.trim());
+}
+
+export function paymentProviderByKey(key: string): PaymentProviderConfig | undefined {
+  return siteConfig.payments.providers.find((provider) => provider.key === key);
+}
+
+/** Every provider a homeowner can actually use right now. */
+export function configuredPaymentProviders(): PaymentProviderConfig[] {
+  return siteConfig.payments.providers.filter(isPaymentProviderConfigured);
 }

@@ -16,7 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { AdminButton, AdminError, AdminPage } from "@/components/admin-shell";
-import { siteConfig } from "@/config/site.config";
+import { configuredPaymentProviders, siteConfig } from "@/config/site.config";
 import { trackEvent } from "@/lib/track";
 
 /**
@@ -52,6 +52,7 @@ type Invoice = {
   total: number;
   status: InvoiceStatus;
   payUrl: string;
+  paymentLinks?: Array<{ key: string; name: string; kind: string; url: string }>;
   dueDate: string;
   createdAt: string;
   updatedAt: string;
@@ -101,6 +102,9 @@ const money = (value: number) =>
 
 const emailLooksValid = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+/** Snapshot list for the picker; blank providers are already filtered out. */
+const availablePaymentProviders = configuredPaymentProviders();
+
 function defaultDueDate(): string {
   return new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
 }
@@ -112,9 +116,12 @@ function formatWhen(iso: string): string {
 }
 
 function statusTone(status: InvoiceStatus): string {
-  if (status === "Paid") return "border-[oklch(0.72_0.1_155/45%)] bg-[oklch(0.96_0.035_158)] text-[oklch(0.36_0.09_158)]";
-  if (status === "Unpaid") return "border-[oklch(0.74_0.15_28/45%)] bg-[oklch(0.97_0.03_28)] text-[oklch(0.45_0.16_28)]";
-  if (status === "Sent") return "border-[oklch(0.75_0.11_70/45%)] bg-[oklch(0.97_0.04_80)] text-[oklch(0.43_0.1_65)]";
+  if (status === "Paid")
+    return "border-[oklch(0.72_0.1_155/45%)] bg-[oklch(0.96_0.035_158)] text-[oklch(0.36_0.09_158)]";
+  if (status === "Unpaid")
+    return "border-[oklch(0.74_0.15_28/45%)] bg-[oklch(0.97_0.03_28)] text-[oklch(0.45_0.16_28)]";
+  if (status === "Sent")
+    return "border-[oklch(0.75_0.11_70/45%)] bg-[oklch(0.97_0.04_80)] text-[oklch(0.43_0.1_65)]";
   return "border-border bg-secondary text-secondary-foreground";
 }
 
@@ -134,6 +141,7 @@ function InvoicesPage() {
   const [taxRate, setTaxRate] = useState("0");
   const [deposit, setDeposit] = useState("0");
   const [dueDate, setDueDate] = useState("");
+  const [paymentProvider, setPaymentProvider] = useState("all");
   const [payUrl, setPayUrl] = useState("");
 
   const [leads, setLeads] = useState<LeadOption[]>([]);
@@ -227,9 +235,7 @@ function InvoicesPage() {
   }, [items, taxRate, deposit]);
 
   function updateItem(key: string, patch: Partial<DraftItem>) {
-    setItems((current) =>
-      current.map((item) => (item.key === key ? { ...item, ...patch } : item)),
-    );
+    setItems((current) => current.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
   function addItem() {
@@ -255,6 +261,7 @@ function InvoicesPage() {
     setTaxRate("0");
     setDeposit("0");
     setDueDate(defaultDueDate());
+    setPaymentProvider("all");
     setPayUrl("");
     setResult(null);
     setError(null);
@@ -307,6 +314,7 @@ function InvoicesPage() {
           taxRate: Number(taxRate) || 0,
           deposit: Number(deposit) || 0,
           dueDate,
+          paymentProvider,
           payUrl: payUrl.trim(),
         }),
       });
@@ -345,9 +353,7 @@ function InvoicesPage() {
         throw new Error(body.error ?? "Could not update that invoice.");
       }
       const saved = body.invoice;
-      setInvoices((current) =>
-        current.map((item) => (item.id === saved.id ? saved : item)),
-      );
+      setInvoices((current) => current.map((item) => (item.id === saved.id ? saved : item)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -375,9 +381,9 @@ function InvoicesPage() {
       title="Invoices"
       subtitle={
         <>
-          Build a fixed-price invoice, send it, and share a printable public link. Online payment is
-          optional: paste a Stripe Payment Link below or leave it blank and invoice the old-fashioned
-          way.
+          Build a fixed-price invoice, send it, and share a printable public link. Pick which
+          configured payment routes travel with the invoice — cards, wallets, ACH, financing, Zelle,
+          check or cash. A custom hosted link can override the selection for one customer.
         </>
       }
       actions={
@@ -400,7 +406,9 @@ function InvoicesPage() {
 
             {leads.length > 0 ? (
               <label className="mt-3 block">
-                <span className="block text-[0.75rem] font-bold">Quick fill from a recent lead</span>
+                <span className="block text-[0.75rem] font-bold">
+                  Quick fill from a recent lead
+                </span>
                 <select
                   value=""
                   onChange={(event) => {
@@ -482,8 +490,12 @@ function InvoicesPage() {
                     Description
                     <input
                       value={item.description}
-                      onChange={(event) => updateItem(item.key, { description: event.target.value })}
-                      placeholder={index === 0 ? "Architectural shingle replacement" : "Additional work"}
+                      onChange={(event) =>
+                        updateItem(item.key, { description: event.target.value })
+                      }
+                      placeholder={
+                        index === 0 ? "Architectural shingle replacement" : "Additional work"
+                      }
                       className="field !h-10 font-normal normal-case tracking-normal"
                     />
                   </label>
@@ -572,17 +584,39 @@ function InvoicesPage() {
                 />
               </label>
               <label className="grid gap-1.5 text-[0.75rem] font-bold sm:col-span-2">
-                Optional Stripe Payment Link
+                Payment options on this invoice
+                <select
+                  value={paymentProvider}
+                  onChange={(event) => setPaymentProvider(event.target.value)}
+                  className="field"
+                >
+                  <option value="all">
+                    All configured routes ({availablePaymentProviders.length})
+                  </option>
+                  <option value="none">No payment options</option>
+                  {availablePaymentProviders.map((provider) => (
+                    <option key={provider.key} value={provider.key}>
+                      {provider.name} — {provider.kind}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[0.625rem] font-normal leading-relaxed text-muted-foreground">
+                  Routes come from <code>siteConfig.payments.providers</code>. A provider appears
+                  only after you add a hosted checkout link or manual instructions there.
+                </span>
+              </label>
+              <label className="grid gap-1.5 text-[0.75rem] font-bold sm:col-span-2">
+                Optional custom payment link
                 <input
                   value={payUrl}
                   onChange={(event) => setPayUrl(event.target.value)}
-                  placeholder={siteConfig.stripePaymentLink || "https://buy.stripe.com/…"}
+                  placeholder="https://buy.stripe.com/… or https://checkout.square.site/…"
                   className="field"
                 />
                 <span className="text-[0.625rem] font-normal leading-relaxed text-muted-foreground">
-                  Leave blank to use the site-wide link from{" "}
-                  <code>site.config.ts</code>. If both are empty the public invoice simply omits the
-                  online payment button.
+                  Overrides the selected route and becomes the primary link in the invoice email.
+                  Leave blank to use the configured routes. Dynamic Stripe checkout, when enabled by
+                  the server, is offered on the public invoice automatically.
                 </span>
               </label>
             </div>
@@ -604,14 +638,18 @@ function InvoicesPage() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted-foreground">Deposit paid</dt>
-                  <dd className="numeral font-semibold">−{money(Math.max(0, Number(deposit) || 0))}</dd>
+                  <dd className="numeral font-semibold">
+                    −{money(Math.max(0, Number(deposit) || 0))}
+                  </dd>
                 </div>
               </dl>
               <div className="mt-3 flex items-end justify-between gap-3 border-t border-copper/20 pt-3">
                 <p className="text-[0.6875rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">
                   Balance due
                 </p>
-                <p className="numeral text-[1.5rem] font-semibold leading-none">{money(totals.total)}</p>
+                <p className="numeral text-[1.5rem] font-semibold leading-none">
+                  {money(totals.total)}
+                </p>
               </div>
             </div>
           </div>
@@ -636,9 +674,9 @@ function InvoicesPage() {
             </button>
             <AdminButton onClick={resetForm}>Reset form</AdminButton>
             <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
-              {siteConfig.stripePaymentLink
-                ? "Online deposits are enabled."
-                : "Resend is optional; the invoice link works even without email."}
+              {availablePaymentProviders.length > 0
+                ? `${availablePaymentProviders.length} payment routes are configured.`
+                : "No payment routes are configured yet; the invoice still works as a printable bill."}
             </p>
           </div>
         </form>
@@ -681,6 +719,12 @@ function InvoicesPage() {
               <dt className="font-bold text-foreground">Email:</dt>
               <dd>{result.email.detail}</dd>
             </div>
+            {result.paymentLinks?.length ? (
+              <div className="flex flex-wrap gap-x-2">
+                <dt className="font-bold text-foreground">Payment options:</dt>
+                <dd>{result.paymentLinks.map((link) => link.name).join(", ")}</dd>
+              </div>
+            ) : null}
             {result.email.id ? (
               <div className="flex flex-wrap gap-x-2">
                 <dt className="font-bold text-foreground">Resend ID:</dt>
@@ -697,7 +741,11 @@ function InvoicesPage() {
               onClick={() => void copyLink(result.publicUrl, result.id)}
               className="inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-[0.75rem] font-bold text-paper transition-colors hover:bg-ink-2"
             >
-              {copied === result.id ? <Check className="h-3.5 w-3.5" /> : <Clipboard className="h-3.5 w-3.5" />}
+              {copied === result.id ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Clipboard className="h-3.5 w-3.5" />
+              )}
               {copied === result.id ? "Link copied" : "Copy invoice link"}
             </button>
             <a
@@ -757,7 +805,8 @@ function InvoicesPage() {
                   </div>
                   <p className="mt-1 truncate text-[0.8125rem] font-semibold">{invoice.name}</p>
                   <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">
-                    {money(invoice.total)} · due {invoice.dueDate} · created {formatWhen(invoice.createdAt)}
+                    {money(invoice.total)} · due {invoice.dueDate} · created{" "}
+                    {formatWhen(invoice.createdAt)}
                   </p>
                 </div>
 

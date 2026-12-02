@@ -6,7 +6,12 @@
  * signed admin cookie. Keeping the validation here means the route files stay
  * tiny and every alias shares one implementation.
  */
-import { siteConfig } from "@/config/site.config";
+import {
+  configuredPaymentProviders,
+  paymentProviderByKey,
+  siteConfig,
+  type PaymentProviderConfig,
+} from "@/config/site.config";
 import {
   adminCookie,
   clearAdminCookie,
@@ -15,6 +20,7 @@ import {
   verifyAdminPassword,
 } from "@/server/admin-auth";
 import { getNotifyAddress, renderInvoiceEmail, renderLeadEmail, sendEmail } from "@/server/email";
+import { getServerEnv } from "@/server/env";
 import {
   createEvent,
   createInvoice,
@@ -29,7 +35,13 @@ import {
   updateLead,
   type InvoiceStatus,
   type LeadStatus,
+  type PaymentLink,
 } from "@/server/store";
+import {
+  createStripeCheckoutSession,
+  stripeCheckoutConfigured,
+  verifyStripeSignature,
+} from "@/server/stripe";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 const LEAD_STATUSES: LeadStatus[] = [
@@ -58,6 +70,11 @@ async function bodyOf(request: Request): Promise<Record<string, unknown> | null>
 
 const text = (value: unknown, max = 500): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
+
+const asRecord = (value: unknown): Record<string, unknown> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 
 const emailLooksValid = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
@@ -168,6 +185,60 @@ export async function eventsPost(request: Request): Promise<Response> {
 
 /* ------------------------------ invoices ------------------------------ */
 
+/**
+ * Freeze the chosen payment routes onto the invoice. `paymentProvider` can be
+ * `all` (every configured route), a provider key, or `none`. An explicit link
+ * override wins and becomes the primary `payUrl` used in email.
+ */
+function buildInvoicePayments(
+  requestedProvider: string,
+  overrideUrl: string,
+): { paymentLinks: PaymentLink[]; payUrl: string } {
+  let selected: PaymentProviderConfig[];
+
+  if (requestedProvider === "none") {
+    selected = [];
+  } else if (!requestedProvider || requestedProvider === "all") {
+    selected = configuredPaymentProviders();
+  } else {
+    const provider = paymentProviderByKey(requestedProvider);
+    selected = provider ? [provider] : [];
+  }
+
+  let paymentLinks: PaymentLink[] = selected
+    .map((provider) => ({
+      key: provider.key,
+      name: provider.name,
+      kind: provider.kind,
+      description: provider.description.trim(),
+      url: provider.url.trim(),
+      instructions: provider.instructions.trim(),
+      methods: [...provider.methods],
+    }))
+    .filter((link) => link.url || link.instructions);
+
+  if (overrideUrl) {
+    paymentLinks =
+      paymentLinks.length === 1
+        ? [{ ...paymentLinks[0]!, url: overrideUrl }]
+        : [
+            {
+              key: "custom",
+              name: "Secure payment link",
+              kind: "online",
+              description: "Reserved for this invoice.",
+              url: overrideUrl,
+              instructions: "",
+              methods: [],
+            },
+            ...paymentLinks,
+          ];
+  }
+
+  const payUrl = overrideUrl || paymentLinks.find((link) => link.url)?.url || "";
+  return { paymentLinks, payUrl };
+}
+
 export async function invoicesGet(request: Request): Promise<Response> {
   if (!(await isAdminRequest(request))) return unauthorized();
   const items = await listInvoices();
@@ -200,12 +271,18 @@ export async function invoicesPost(request: Request): Promise<Response> {
     .filter((item) => item.description && Number.isFinite(item.quantity) && item.quantity > 0);
 
   if (lineItems.length === 0) {
-    return json({ error: "Add at least one line item with a quantity and price." }, { status: 400 });
+    return json(
+      { error: "Add at least one line item with a quantity and price." },
+      { status: 400 },
+    );
   }
 
   const deposit = Number(body["deposit"]);
   const taxRate = Number(body["taxRate"]);
-  const payUrl = text(body["payUrl"], 500) || siteConfig.stripePaymentLink;
+  const { paymentLinks, payUrl } = buildInvoicePayments(
+    text(body["paymentProvider"], 60) || "all",
+    text(body["payUrl"], 500),
+  );
 
   const invoice = await createInvoice({
     name,
@@ -217,6 +294,7 @@ export async function invoicesPost(request: Request): Promise<Response> {
     ...(Number.isFinite(taxRate) ? { taxRate } : {}),
     ...(Number.isFinite(deposit) ? { deposit } : {}),
     ...(payUrl ? { payUrl } : {}),
+    paymentLinks,
     ...(text(body["dueDate"], 40) ? { dueDate: text(body["dueDate"], 40) } : {}),
   });
 
@@ -256,7 +334,11 @@ export async function invoicesPost(request: Request): Promise<Response> {
 export async function invoiceGet(_request: Request, invoiceId: string): Promise<Response> {
   const invoice = await getInvoice(invoiceId);
   if (!invoice) return json({ error: "Invoice not found." }, { status: 404 });
-  return json({ invoice, publicUrl: `/invoice/${encodeURIComponent(invoice.id)}` });
+  return json({
+    invoice,
+    publicUrl: `/invoice/${encodeURIComponent(invoice.id)}`,
+    stripeCheckoutEnabled: await stripeCheckoutConfigured(),
+  });
 }
 
 export async function invoicePatch(request: Request, invoiceId: string): Promise<Response> {
@@ -275,6 +357,134 @@ export async function invoicePatch(request: Request, invoiceId: string): Promise
   return json({ ok: true, invoice });
 }
 
+/* --------------------------- stripe payments --------------------------- */
+
+function logPayment(event: string, payload: Record<string, unknown>): void {
+  console.log(JSON.stringify({ at: new Date().toISOString(), event, ...payload }));
+}
+
+/**
+ * Creates a Stripe Checkout Session for one invoice balance. Called by the
+ * public invoice page only when `STRIPE_SECRET_KEY` is configured; otherwise
+ * the page falls back to the hosted links and manual instructions.
+ */
+export async function stripeCheckoutPost(request: Request): Promise<Response> {
+  const body = await bodyOf(request);
+  if (!body) return json({ error: "Expected a JSON body." }, { status: 400 });
+
+  const invoiceId = text(body["invoiceId"], 80);
+  if (!invoiceId) return json({ error: "An invoice id is required." }, { status: 400 });
+
+  const invoice = await getInvoice(invoiceId);
+  if (!invoice) return json({ error: "Invoice not found." }, { status: 404 });
+  if (invoice.status === "Paid") {
+    return json({ error: "This invoice is already paid in full." }, { status: 409 });
+  }
+
+  const result = await createStripeCheckoutSession(invoice, originFrom(request));
+  if (!result.ok) {
+    logPayment("stripe.checkout.failed", { invoiceId, reason: result.reason });
+    return json(
+      {
+        error:
+          "Secure checkout is temporarily unavailable. Choose another payment option or call the office.",
+      },
+      { status: 503 },
+    );
+  }
+
+  await createEvent(
+    "invoice_checkout_started",
+    `/invoice/${encodeURIComponent(invoice.id)}`,
+    `${invoice.id} · $${invoice.total.toLocaleString("en-US")}`,
+  );
+  logPayment("stripe.checkout.created", { invoiceId, sessionId: result.id });
+  return json({ ok: true, id: result.id, url: result.url }, { status: 201 });
+}
+
+/**
+ * Verifies `Stripe-Signature` against the raw body, then marks the matching
+ * invoice Paid on `checkout.session.completed` (and the delayed ACH variant).
+ */
+export async function stripeWebhookPost(request: Request): Promise<Response> {
+  const secret = await getServerEnv("STRIPE_WEBHOOK_SECRET");
+  if (!secret) {
+    logPayment("stripe.webhook.unconfigured", { reason: "STRIPE_WEBHOOK_SECRET is empty" });
+    return json({ error: "STRIPE_WEBHOOK_SECRET is not configured." }, { status: 500 });
+  }
+
+  const raw = await request.text();
+  const header = request.headers.get("stripe-signature") ?? "";
+  if (!(await verifyStripeSignature(raw, header, secret))) {
+    logPayment("stripe.webhook.rejected", { reason: "Invalid signature" });
+    return json({ error: "Invalid signature." }, { status: 400 });
+  }
+
+  let event: Record<string, unknown>;
+  try {
+    event = asRecord(JSON.parse(raw) as unknown);
+  } catch {
+    logPayment("stripe.webhook.invalid_json", {});
+    return json({ error: "Invalid JSON." }, { status: 400 });
+  }
+
+  const type = text(event["type"], 80) || "unknown";
+  const supported =
+    type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded";
+
+  if (!supported) {
+    logPayment("stripe.webhook.ignored", { type });
+    return json({ received: true, ignored: type }, { status: 200 });
+  }
+
+  const session = asRecord(asRecord(event["data"])["object"]);
+  const paymentStatus = text(session["payment_status"], 40);
+  const metadata = asRecord(session["metadata"]);
+  const invoiceId = text(metadata["invoice_id"], 80) || text(session["client_reference_id"], 80);
+
+  // Card payments are paid on `completed`; ACH can complete unpaid and settle
+  // later through `async_payment_succeeded`.
+  if (type === "checkout.session.completed" && paymentStatus && paymentStatus !== "paid") {
+    logPayment("stripe.webhook.awaiting_payment", {
+      type,
+      invoiceId,
+      paymentStatus,
+      sessionId: text(session["id"], 120),
+    });
+    return json({ received: true, awaiting: paymentStatus }, { status: 200 });
+  }
+
+  if (!invoiceId) {
+    logPayment("stripe.webhook.missing_invoice", { type, sessionId: text(session["id"], 120) });
+    return json({ received: true, ignored: "missing invoice id" }, { status: 200 });
+  }
+
+  const invoice = await getInvoice(invoiceId);
+  if (!invoice) {
+    logPayment("stripe.webhook.unknown_invoice", { type, invoiceId });
+    return json({ received: true, ignored: "unknown invoice" }, { status: 200 });
+  }
+
+  if (invoice.status !== "Paid") {
+    await markInvoiceStatus(invoice.id, "Paid");
+    await recordInvoiceEvent("invoice_paid", invoice);
+    logPayment("stripe.webhook.invoice_paid", {
+      type,
+      invoiceId: invoice.id,
+      sessionId: text(session["id"], 120),
+      amountTotal: session["amount_total"],
+    });
+  } else {
+    logPayment("stripe.webhook.already_paid", {
+      type,
+      invoiceId: invoice.id,
+      sessionId: text(session["id"], 120),
+    });
+  }
+
+  return json({ received: true }, { status: 200 });
+}
+
 /* -------------------------------- auth -------------------------------- */
 
 export async function adminSession(request: Request): Promise<Response> {
@@ -290,10 +500,7 @@ export async function adminLogin(request: Request): Promise<Response> {
     return json({ error: "That password is not correct." }, { status: 401 });
   }
 
-  return json(
-    { ok: true },
-    { headers: { "Set-Cookie": await adminCookie(request), ...NO_STORE } },
-  );
+  return json({ ok: true }, { headers: { "Set-Cookie": await adminCookie(request), ...NO_STORE } });
 }
 
 export function adminLogout(): Response {

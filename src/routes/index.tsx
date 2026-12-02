@@ -23,7 +23,7 @@ import { BeforeAfterSlider } from "@/components/before-after-slider";
 import { QuoteForm } from "@/components/quote-form";
 import { MobileCtaBar, SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { siteConfig } from "@/config/site.config";
+import { configuredPaymentProviders, siteConfig } from "@/config/site.config";
 import { trackCall, trackEvent } from "@/lib/track";
 
 export const Route = createFileRoute("/")({
@@ -36,7 +36,10 @@ export const Route = createFileRoute("/")({
         name: "description",
         content: `Free roof estimates in ${siteConfig.company.city} and surrounding areas. Repair, replacement, storm damage and inspections from a licensed local crew with a ${siteConfig.company.rating}-star reputation.`,
       },
-      { property: "og:title", content: `${siteConfig.company.name} — ${siteConfig.company.tagline}` },
+      {
+        property: "og:title",
+        content: `${siteConfig.company.name} — ${siteConfig.company.tagline}`,
+      },
       {
         property: "og:description",
         content: `Licensed roof repair, replacement and 24/7 storm response across ${siteConfig.company.city}. Get an instant cost range or book a free inspection.`,
@@ -49,10 +52,21 @@ export const Route = createFileRoute("/")({
 const money = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
-function SectionLabel({ children, tone = "light" }: { children: React.ReactNode; tone?: "light" | "dark" }) {
+function SectionLabel({
+  children,
+  tone = "light",
+}: {
+  children: React.ReactNode;
+  tone?: "light" | "dark";
+}) {
   return (
-    <p className={`eyebrow flex items-center gap-3 ${tone === "dark" ? "text-ember/90" : "text-copper"}`}>
-      <span aria-hidden="true" className={`h-px w-7 ${tone === "dark" ? "bg-ember/40" : "bg-copper/40"}`} />
+    <p
+      className={`eyebrow flex items-center gap-3 ${tone === "dark" ? "text-ember/90" : "text-copper"}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-px w-7 ${tone === "dark" ? "bg-ember/40" : "bg-copper/40"}`}
+      />
       {children}
     </p>
   );
@@ -88,8 +102,8 @@ function Hero() {
           </h1>
           <p className="mt-5 max-w-lg text-[0.9375rem] leading-[1.8] text-paper/75">
             {siteConfig.company.name} has protected {siteConfig.company.city}-area homes for{" "}
-            {siteConfig.company.yearsInBusiness} years. Fixed written pricing, photo documentation and
-            a crew that answers the phone when the ceiling is dripping.
+            {siteConfig.company.yearsInBusiness} years. Fixed written pricing, photo documentation
+            and a crew that answers the phone when the ceiling is dripping.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -108,11 +122,20 @@ function Hero() {
           <div className="mt-8 grid gap-3 border-t border-paper/15 pt-6 sm:grid-cols-2">
             {[
               { icon: ShieldCheck, text: siteConfig.company.warranty },
-              { icon: Star, text: `${siteConfig.company.rating} ★ from ${siteConfig.company.reviewCount.toLocaleString("en-US")}+ local reviews` },
+              {
+                icon: Star,
+                text: `${siteConfig.company.rating} ★ from ${siteConfig.company.reviewCount.toLocaleString("en-US")}+ local reviews`,
+              },
               { icon: Clock, text: "Emergency line answered 24/7" },
-              { icon: BadgeCheck, text: `${siteConfig.company.yearsInBusiness} years · locally owned` },
+              {
+                icon: BadgeCheck,
+                text: `${siteConfig.company.yearsInBusiness} years · locally owned`,
+              },
             ].map((item) => (
-              <p key={item.text} className="flex items-start gap-2.5 text-[0.75rem] leading-relaxed text-paper/75">
+              <p
+                key={item.text}
+                className="flex items-start gap-2.5 text-[0.75rem] leading-relaxed text-paper/75"
+              >
                 <item.icon className="mt-0.5 h-4 w-4 shrink-0 text-copper-glow" />
                 {item.text}
               </p>
@@ -120,7 +143,10 @@ function Hero() {
           </div>
         </div>
 
-        <div id="estimate" className="scroll-mt-24 rounded-2xl border border-paper/20 bg-paper p-5 text-foreground shadow-[0_30px_80px_-40px_oklch(0_0_0/70%)] sm:p-7">
+        <div
+          id="estimate"
+          className="scroll-mt-24 rounded-2xl border border-paper/20 bg-paper p-5 text-foreground shadow-[0_30px_80px_-40px_oklch(0_0_0/70%)] sm:p-7"
+        >
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[0.625rem] font-extrabold uppercase tracking-[0.14em] text-copper">
@@ -134,7 +160,11 @@ function Hero() {
           </div>
           <p className="mt-3 text-[0.75rem] leading-relaxed text-muted-foreground">
             A real project manager reads every request. Active leak? Call{" "}
-            <a href={`tel:${siteConfig.company.phoneHref}`} onClick={() => trackCall("hero_form")} className="font-bold text-copper">
+            <a
+              href={`tel:${siteConfig.company.phoneHref}`}
+              onClick={() => trackCall("hero_form")}
+              className="font-bold text-copper"
+            >
               {siteConfig.company.phoneDisplay}
             </a>{" "}
             instead.
@@ -175,20 +205,34 @@ function useServiceView(service: string) {
 
 function ServiceCard({ service }: { service: (typeof siteConfig.services)[number] }) {
   const ref = useServiceView(service.name);
-  const Icon = service.slug.includes("storm") ? Wind : service.slug.includes("repair") ? Hammer : service.slug.includes("inspection") ? SearchCheck : House;
+  const Icon = service.slug.includes("storm")
+    ? Wind
+    : service.slug.includes("repair")
+      ? Hammer
+      : service.slug.includes("inspection")
+        ? SearchCheck
+        : House;
 
   return (
-    <article ref={ref} className="card-lift flex h-full flex-col rounded-xl border border-border/80 bg-card p-6">
+    <article
+      ref={ref}
+      className="card-lift flex h-full flex-col rounded-xl border border-border/80 bg-card p-6"
+    >
       <span className="grid h-11 w-11 place-items-center rounded-xl bg-copper text-primary-foreground">
         <Icon className="h-5 w-5" strokeWidth={2} />
       </span>
       <h3 className="display-md mt-5 text-[1.25rem]">{service.name}</h3>
-      <p className="mt-3 text-[0.8125rem] leading-[1.7] text-muted-foreground">{service.description}</p>
+      <p className="mt-3 text-[0.8125rem] leading-[1.7] text-muted-foreground">
+        {service.description}
+      </p>
       <p className="mt-4 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-copper">
         Typical range · {service.priceRange}
       </p>
       <div className="mt-auto flex flex-wrap gap-2 pt-6">
-        <a href={`/services/${service.slug}`} className="btn-outline-copper !px-4 !py-2.5 text-[0.75rem]">
+        <a
+          href={`/services/${service.slug}`}
+          className="btn-outline-copper !px-4 !py-2.5 text-[0.75rem]"
+        >
           Service details <ArrowRight className="h-3.5 w-3.5" />
         </a>
         <a href="#estimate" className="link-quiet self-center text-[0.75rem] font-bold text-copper">
@@ -225,11 +269,15 @@ const calculatorSteps = ["Project", "Material", "Roof size", "Stories & quote"] 
 function CostCalculator() {
   const [step, setStep] = useState(0);
   const [project, setProject] = useState<"repair" | "replacement">("replacement");
-  const [materialKey, setMaterialKey] = useState(siteConfig.calculator.materials[1]?.key ?? "architectural");
+  const [materialKey, setMaterialKey] = useState(
+    siteConfig.calculator.materials[1]?.key ?? "architectural",
+  );
   const [sqft, setSqft] = useState(1800);
   const [stories, setStories] = useState(siteConfig.calculator.storyMultipliers[0]?.value ?? 1);
 
-  const material = siteConfig.calculator.materials.find((item) => item.key === materialKey) ?? siteConfig.calculator.materials[0]!;
+  const material =
+    siteConfig.calculator.materials.find((item) => item.key === materialKey) ??
+    siteConfig.calculator.materials[0]!;
   const base =
     project === "repair"
       ? Math.max(siteConfig.calculator.repairMinimum, sqft * siteConfig.calculator.repairPerSqFt)
@@ -254,11 +302,13 @@ function CostCalculator() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
           <SectionLabel>Instant roof cost calculator</SectionLabel>
-          <h2 className="display-lg mt-4 max-w-[15ch]">A real range before anyone climbs a ladder.</h2>
+          <h2 className="display-lg mt-4 max-w-[15ch]">
+            A real range before anyone climbs a ladder.
+          </h2>
           <p className="mt-5 max-w-md text-sm leading-[1.75] text-muted-foreground">
             Pick the job, material and approximate roof size. The number updates as you go, then you
-            can lock it in with your contact details. Final price depends on decking, access and what
-            the inspection finds — this is the honest starting range.
+            can lock it in with your contact details. Final price depends on decking, access and
+            what the inspection finds — this is the honest starting range.
           </p>
           <ul className="mt-7 space-y-2.5 text-[0.8125rem]">
             {[
@@ -279,7 +329,9 @@ function CostCalculator() {
             {calculatorSteps.map((label, index) => (
               <li key={label} className="min-w-0">
                 <div className={`h-1 rounded-full ${index <= step ? "bg-copper" : "bg-border"}`} />
-                <p className={`mt-2 truncate text-[0.5625rem] font-bold uppercase tracking-[0.08em] ${index === step ? "text-copper" : "text-muted-foreground"}`}>
+                <p
+                  className={`mt-2 truncate text-[0.5625rem] font-bold uppercase tracking-[0.08em] ${index === step ? "text-copper" : "text-muted-foreground"}`}
+                >
                   {label}
                 </p>
               </li>
@@ -292,8 +344,16 @@ function CostCalculator() {
                 <h3 className="text-[1rem] font-bold">What are we looking at?</h3>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {[
-                    { key: "repair" as const, label: "Repair / leak", copy: "Stop water, fix flashing or replace damaged sections." },
-                    { key: "replacement" as const, label: "Full replacement", copy: "Tear-off and a complete new roof system." },
+                    {
+                      key: "repair" as const,
+                      label: "Repair / leak",
+                      copy: "Stop water, fix flashing or replace damaged sections.",
+                    },
+                    {
+                      key: "replacement" as const,
+                      label: "Full replacement",
+                      copy: "Tear-off and a complete new roof system.",
+                    },
                   ].map((option) => (
                     <button
                       key={option.key}
@@ -302,7 +362,9 @@ function CostCalculator() {
                       className={`rounded-xl border p-4 text-left transition ${project === option.key ? "border-copper bg-copper-soft/50 ring-1 ring-copper/20" : "border-border bg-background hover:border-copper/50"}`}
                     >
                       <span className="block text-[0.875rem] font-bold">{option.label}</span>
-                      <span className="mt-1 block text-[0.75rem] leading-relaxed text-muted-foreground">{option.copy}</span>
+                      <span className="mt-1 block text-[0.75rem] leading-relaxed text-muted-foreground">
+                        {option.copy}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -322,9 +384,13 @@ function CostCalculator() {
                     >
                       <span className="flex items-center justify-between gap-2 text-[0.8125rem] font-bold">
                         {item.label}
-                        <span className="numeral text-[0.6875rem] text-copper">${item.basePerSqFt.toFixed(2)}/sq ft</span>
+                        <span className="numeral text-[0.6875rem] text-copper">
+                          ${item.basePerSqFt.toFixed(2)}/sq ft
+                        </span>
                       </span>
-                      <span className="mt-1 block text-[0.6875rem] leading-relaxed text-muted-foreground">{item.description}</span>
+                      <span className="mt-1 block text-[0.6875rem] leading-relaxed text-muted-foreground">
+                        {item.description}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -335,7 +401,9 @@ function CostCalculator() {
               <div>
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="text-[1rem] font-bold">Approximate roof size</h3>
-                  <span className="numeral text-[1.125rem] font-bold text-copper">{sqft.toLocaleString("en-US")} sq ft</span>
+                  <span className="numeral text-[1.125rem] font-bold text-copper">
+                    {sqft.toLocaleString("en-US")} sq ft
+                  </span>
                 </div>
                 <input
                   aria-label="Approximate roof square footage"
@@ -377,9 +445,12 @@ function CostCalculator() {
                   <p className="text-[0.625rem] font-extrabold uppercase tracking-[0.13em] text-copper">
                     Your instant range
                   </p>
-                  <p className="numeral mt-1 text-[1.75rem] font-semibold leading-none text-foreground">{estimateRange}</p>
+                  <p className="numeral mt-1 text-[1.75rem] font-semibold leading-none text-foreground">
+                    {estimateRange}
+                  </p>
                   <p className="mt-2 text-[0.6875rem] leading-relaxed text-muted-foreground">
-                    {project === "repair" ? "Repair" : "Replacement"} · {material.label} · {sqft.toLocaleString("en-US")} sq ft
+                    {project === "repair" ? "Repair" : "Replacement"} · {material.label} ·{" "}
+                    {sqft.toLocaleString("en-US")} sq ft
                   </p>
                 </div>
                 <div className="mt-5">
@@ -397,10 +468,19 @@ function CostCalculator() {
 
           {step < 3 ? (
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
-              <button type="button" onClick={back} disabled={step === 0} className="inline-flex items-center gap-1.5 text-[0.75rem] font-bold text-muted-foreground disabled:opacity-40">
+              <button
+                type="button"
+                onClick={back}
+                disabled={step === 0}
+                className="inline-flex items-center gap-1.5 text-[0.75rem] font-bold text-muted-foreground disabled:opacity-40"
+              >
                 <ChevronLeft className="h-4 w-4" /> Back
               </button>
-              <button type="button" onClick={next} className="btn-copper !px-5 !py-2.5 text-[0.75rem]">
+              <button
+                type="button"
+                onClick={next}
+                className="btn-copper !px-5 !py-2.5 text-[0.75rem]"
+              >
                 Next <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -419,8 +499,8 @@ function BeforeAfterSection() {
           <SectionLabel>Local project gallery</SectionLabel>
           <h2 className="display-lg mt-4 max-w-[16ch]">Drag the line. See the difference.</h2>
           <p className="mt-5 max-w-md text-sm leading-[1.75] text-muted-foreground">
-            Real neighborhood roofs, real material specs. The after side is what a finished
-            tear-off looks like when the decking, ventilation and cleanup are part of the job.
+            Real neighborhood roofs, real material specs. The after side is what a finished tear-off
+            looks like when the decking, ventilation and cleanup are part of the job.
           </p>
           <a href="#estimate" className="btn-outline-copper mt-7">
             Get my roof in the gallery <ArrowRight className="h-3.5 w-3.5" />
@@ -461,7 +541,9 @@ function StormGuide() {
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
         <SectionLabel tone="dark">Storm damage & insurance claims</SectionLabel>
         <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <h2 className="display-lg max-w-[19ch] text-paper">A leak is urgent. The claim does not have to be chaotic.</h2>
+          <h2 className="display-lg max-w-[19ch] text-paper">
+            A leak is urgent. The claim does not have to be chaotic.
+          </h2>
           <p className="max-w-sm text-sm leading-[1.75] text-paper/75">
             Four steps from the first phone call to a finished roof — with the photos and paperwork
             your insurer actually needs.
@@ -480,10 +562,17 @@ function StormGuide() {
           ))}
         </ol>
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <a href={`tel:${siteConfig.company.phoneHref}`} onClick={() => trackCall("storm_guide")} className="btn-copper">
+          <a
+            href={`tel:${siteConfig.company.phoneHref}`}
+            onClick={() => trackCall("storm_guide")}
+            className="btn-copper"
+          >
             <Phone className="h-3.5 w-3.5" /> Schedule a free storm inspection
           </a>
-          <a href="/services/storm-damage-emergency-leak" className="link-quiet text-[0.8125rem] font-semibold text-paper/80 hover:text-paper">
+          <a
+            href="/services/storm-damage-emergency-leak"
+            className="link-quiet text-[0.8125rem] font-semibold text-paper/80 hover:text-paper"
+          >
             Read the full storm guide →
           </a>
         </div>
@@ -500,23 +589,32 @@ function Areas() {
         <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <h2 className="display-lg max-w-[20ch]">Local roofs, local weather, local crews.</h2>
           <p className="max-w-sm text-sm leading-[1.75] text-muted-foreground">
-            We work out of {siteConfig.company.city} and cover the surrounding communities. Pick your
-            city for climate notes, permit details and recent work nearby.
+            We work out of {siteConfig.company.city} and cover the surrounding communities. Pick
+            your city for climate notes, permit details and recent work nearby.
           </p>
         </div>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {siteConfig.serviceAreas.map((area) => (
-            <a key={area.slug} href={`/areas/${area.slug}`} className="card-lift group rounded-xl border border-border/80 bg-card p-5">
+            <a
+              key={area.slug}
+              href={`/areas/${area.slug}`}
+              className="card-lift group rounded-xl border border-border/80 bg-card p-5"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-[1rem] font-bold">{area.city}</h3>
-                  <p className="mt-1 text-[0.6875rem] text-muted-foreground">{area.zips.slice(0, 3).join(" · ")}</p>
+                  <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+                    {area.zips.slice(0, 3).join(" · ")}
+                  </p>
                 </div>
                 <MapPin className="h-4 w-4 shrink-0 text-copper" />
               </div>
-              <p className="mt-3 text-[0.75rem] leading-[1.7] text-muted-foreground">{area.climate}</p>
+              <p className="mt-3 text-[0.75rem] leading-[1.7] text-muted-foreground">
+                {area.climate}
+              </p>
               <span className="mt-4 inline-flex items-center gap-1.5 text-[0.6875rem] font-bold text-copper">
-                See local page <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                See local page{" "}
+                <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </span>
             </a>
           ))}
@@ -536,27 +634,39 @@ function Reviews() {
             <div className="flex items-center gap-3">
               <StarRow />
               <span className="text-[0.6875rem] font-bold uppercase tracking-[0.13em] text-copper">
-                {siteConfig.company.rating} average · {siteConfig.company.reviewCount.toLocaleString("en-US")}+ reviews
+                {siteConfig.company.rating} average ·{" "}
+                {siteConfig.company.reviewCount.toLocaleString("en-US")}+ reviews
               </span>
             </div>
-            <h2 className="display-lg mt-4 max-w-[22ch]">The kind of reviews that come from showing up.</h2>
+            <h2 className="display-lg mt-4 max-w-[22ch]">
+              The kind of reviews that come from showing up.
+            </h2>
           </div>
-          <a href="#estimate" className="link-quiet inline-flex items-center gap-2 text-[0.8125rem] font-bold text-copper">
+          <a
+            href="#estimate"
+            className="link-quiet inline-flex items-center gap-2 text-[0.8125rem] font-bold text-copper"
+          >
             Join them — free estimate <ArrowRight className="h-3.5 w-3.5" />
           </a>
         </div>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           {siteConfig.reviews.map((review) => (
-            <figure key={`${review.name}-${review.city}`} className="rounded-xl border border-border/70 bg-card p-6">
+            <figure
+              key={`${review.name}-${review.city}`}
+              className="rounded-xl border border-border/70 bg-card p-6"
+            >
               <StarRow />
               <blockquote className="mt-4 font-display text-[1.0625rem] leading-[1.65] text-foreground/85">
                 “{review.quote}”
               </blockquote>
               <figcaption className="mt-5 border-t border-border/70 pt-4">
                 <p className="text-[0.8125rem] font-bold">
-                  {review.name} <span className="font-medium text-muted-foreground">· {review.city}</span>
+                  {review.name}{" "}
+                  <span className="font-medium text-muted-foreground">· {review.city}</span>
                 </p>
-                <p className="mt-1 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-copper">{review.service}</p>
+                <p className="mt-1 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-copper">
+                  {review.service}
+                </p>
               </figcaption>
             </figure>
           ))}
@@ -566,32 +676,83 @@ function Reviews() {
   );
 }
 
-function PaymentNote() {
+function WaysToPay() {
+  const providers = configuredPaymentProviders();
+
   return (
-    <section className="bg-background">
-      <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-24">
-        <div className="grid gap-8 rounded-2xl border border-border/80 bg-card p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+    <section id="payments" className="scroll-mt-20 bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <div className="grid gap-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-start lg:gap-14">
           <div>
-            <SectionLabel>Simple next step</SectionLabel>
-            <h2 className="display-md mt-3 max-w-[24ch]">No pressure, no deposit just to get a price.</h2>
-            <p className="mt-3 max-w-2xl text-[0.875rem] leading-[1.75] text-muted-foreground">
-              Start with a free estimate or an instant calculator range. If you decide to move
-              forward, the written quote explains the schedule and payment terms.{" "}
-              {siteConfig.stripePaymentLink
-                ? "You can also pay an approved deposit online."
-                : "Online deposit payments can be enabled by the contractor when the project is ready."}
+            <SectionLabel>Ways to pay</SectionLabel>
+            <h2 className="display-lg mt-4 max-w-[16ch]">Pay the way that fits your household.</h2>
+            <p className="mt-4 max-w-md text-[0.875rem] leading-[1.75] text-muted-foreground">
+              Deposits and final balances can be handled online, by bank transfer, or in person.
+              Every invoice shows the exact routes available for that job, and the written quote
+              always comes before any payment.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <a href="#estimate" className="btn-copper">
+                Get free estimate <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+              <a
+                href={`tel:${siteConfig.company.phoneHref}`}
+                onClick={() => trackCall("payments")}
+                className="btn-outline-copper"
+              >
+                <Phone className="h-3.5 w-3.5" /> Ask about financing
+              </a>
+            </div>
+            <p className="mt-3 text-[0.625rem] leading-relaxed text-muted-foreground">
+              Financing is subject to lender approval. We never ask for card details by text or
+              email.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <a href="#estimate" className="btn-copper">
-              Get free estimate <ArrowRight className="h-3.5 w-3.5" />
-            </a>
-            {siteConfig.stripePaymentLink ? (
-              <a href={siteConfig.stripePaymentLink} target="_blank" rel="noreferrer" className="btn-outline-copper">
-                Pay deposit online
-              </a>
-            ) : null}
-          </div>
+
+          {providers.length > 0 ? (
+            <ul className="grid gap-2.5 sm:grid-cols-2">
+              {providers.map((provider) => (
+                <li key={provider.key} className="rounded-xl border border-border/80 bg-card p-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-[0.8125rem] font-bold">{provider.name}</p>
+                    <span className="text-[0.5625rem] font-bold uppercase tracking-[0.1em] text-copper">
+                      {provider.kind === "financing"
+                        ? "Financing"
+                        : provider.kind === "offline"
+                          ? "Bank / in person"
+                          : "Online"}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
+                    {provider.description}
+                  </p>
+                  <p className="mt-1.5 text-[0.625rem] font-semibold text-foreground/75">
+                    {provider.methods.join(" · ")}
+                  </p>
+                  {provider.url ? (
+                    <a
+                      href={provider.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex items-center gap-1 text-[0.6875rem] font-bold text-copper hover:underline"
+                    >
+                      Open <ArrowRight className="h-3 w-3" />
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="rounded-xl border border-dashed border-border bg-card px-6 py-8">
+              <p className="text-[0.875rem] font-bold">
+                Payment is arranged with your project manager.
+              </p>
+              <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                Call {siteConfig.company.phoneDisplay} and we will confirm the accepted methods
+                before work begins.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -611,28 +772,47 @@ function Faq() {
 
   return (
     <section id="faq" className="scroll-mt-20 border-t border-border/70 bg-cream">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
         <div className="grid gap-10 lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
           <div>
             <SectionLabel>Straight answers</SectionLabel>
-            <h2 className="display-lg mt-4 max-w-[16ch]">Questions before anyone climbs a ladder.</h2>
+            <h2 className="display-lg mt-4 max-w-[16ch]">
+              Questions before anyone climbs a ladder.
+            </h2>
             <p className="mt-5 max-w-sm text-sm leading-[1.75] text-muted-foreground">
-              Price, warranty, storms and scheduling — the things homeowners want settled before they
-              book. If yours is not here, call and ask a project manager directly.
+              Price, warranty, storms and scheduling — the things homeowners want settled before
+              they book. If yours is not here, call and ask a project manager directly.
             </p>
-            <a href={`tel:${siteConfig.company.phoneHref}`} onClick={() => trackCall("faq")} className="mt-6 inline-flex items-center gap-2 text-[0.9375rem] font-bold text-copper">
+            <a
+              href={`tel:${siteConfig.company.phoneHref}`}
+              onClick={() => trackCall("faq")}
+              className="mt-6 inline-flex items-center gap-2 text-[0.9375rem] font-bold text-copper"
+            >
               <Phone className="h-4 w-4" /> {siteConfig.company.phoneDisplay}
             </a>
           </div>
           <div className="rounded-xl border border-border/80 bg-card px-6">
             {siteConfig.faqs.map((item) => (
-              <details key={item.question} className="group border-b border-border/80 last:border-b-0">
+              <details
+                key={item.question}
+                className="group border-b border-border/80 last:border-b-0"
+              >
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-6 py-4 marker:hidden [&::-webkit-details-marker]:hidden">
-                  <span className="text-[0.9375rem] font-bold leading-snug transition-colors group-hover:text-copper">{item.question}</span>
-                  <Plus className="mt-0.5 h-4 w-4 shrink-0 text-copper transition-transform duration-300 group-open:rotate-45" strokeWidth={2.5} />
+                  <span className="text-[0.9375rem] font-bold leading-snug transition-colors group-hover:text-copper">
+                    {item.question}
+                  </span>
+                  <Plus
+                    className="mt-0.5 h-4 w-4 shrink-0 text-copper transition-transform duration-300 group-open:rotate-45"
+                    strokeWidth={2.5}
+                  />
                 </summary>
-                <p className="pb-5 pr-8 text-[0.875rem] leading-[1.75] text-muted-foreground">{item.answer}</p>
+                <p className="pb-5 pr-8 text-[0.875rem] leading-[1.75] text-muted-foreground">
+                  {item.answer}
+                </p>
               </details>
             ))}
           </div>
@@ -654,7 +834,7 @@ function HomePage() {
         <StormGuide />
         <Areas />
         <Reviews />
-        <PaymentNote />
+        <WaysToPay />
         <Faq />
       </main>
       <SiteFooter />

@@ -30,6 +30,8 @@ import { Route as ApiAdminSessionRouteImport } from './routes/api.admin.session'
 import { Route as ApiInvoicesIdRouteImport } from './routes/api.invoices.$id'
 import { Route as ApiLeadsIdRouteImport } from './routes/api.leads.$id'
 import { Route as ApiResendWebhookRouteImport } from './routes/api.resend.webhook'
+import { Route as ApiPaymentsStripeCheckoutRouteImport } from './routes/api.payments.stripe.checkout'
+import { Route as ApiPaymentsStripeWebhookRouteImport } from './routes/api.payments.stripe.webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -136,6 +138,18 @@ const ApiResendWebhookRoute = ApiResendWebhookRouteImport.update({
   path: '/api/resend/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPaymentsStripeCheckoutRoute =
+  ApiPaymentsStripeCheckoutRouteImport.update({
+    id: '/api/payments/stripe/checkout',
+    path: '/api/payments/stripe/checkout',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPaymentsStripeWebhookRoute =
+  ApiPaymentsStripeWebhookRouteImport.update({
+    id: '/api/payments/stripe/webhook',
+    path: '/api/payments/stripe/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -159,6 +173,8 @@ export interface FileRoutesByFullPath {
   '/api/invoices/$id': typeof ApiInvoicesIdRoute
   '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
+  '/api/payments/stripe/checkout': typeof ApiPaymentsStripeCheckoutRoute
+  '/api/payments/stripe/webhook': typeof ApiPaymentsStripeWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -181,6 +197,8 @@ export interface FileRoutesByTo {
   '/api/invoices/$id': typeof ApiInvoicesIdRoute
   '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
+  '/api/payments/stripe/checkout': typeof ApiPaymentsStripeCheckoutRoute
+  '/api/payments/stripe/webhook': typeof ApiPaymentsStripeWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -205,6 +223,8 @@ export interface FileRoutesById {
   '/api/invoices/$id': typeof ApiInvoicesIdRoute
   '/api/leads/$id': typeof ApiLeadsIdRoute
   '/api/resend/webhook': typeof ApiResendWebhookRoute
+  '/api/payments/stripe/checkout': typeof ApiPaymentsStripeCheckoutRoute
+  '/api/payments/stripe/webhook': typeof ApiPaymentsStripeWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -230,6 +250,8 @@ export interface FileRouteTypes {
     | '/api/invoices/$id'
     | '/api/leads/$id'
     | '/api/resend/webhook'
+    | '/api/payments/stripe/checkout'
+    | '/api/payments/stripe/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -252,6 +274,8 @@ export interface FileRouteTypes {
     | '/api/invoices/$id'
     | '/api/leads/$id'
     | '/api/resend/webhook'
+    | '/api/payments/stripe/checkout'
+    | '/api/payments/stripe/webhook'
   id:
     | '__root__'
     | '/'
@@ -275,6 +299,8 @@ export interface FileRouteTypes {
     | '/api/invoices/$id'
     | '/api/leads/$id'
     | '/api/resend/webhook'
+    | '/api/payments/stripe/checkout'
+    | '/api/payments/stripe/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -293,6 +319,8 @@ export interface RootRouteChildren {
   ApiAdminLogoutRoute: typeof ApiAdminLogoutRoute
   ApiAdminSessionRoute: typeof ApiAdminSessionRoute
   ApiResendWebhookRoute: typeof ApiResendWebhookRoute
+  ApiPaymentsStripeCheckoutRoute: typeof ApiPaymentsStripeCheckoutRoute
+  ApiPaymentsStripeWebhookRoute: typeof ApiPaymentsStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -444,6 +472,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiResendWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/payments/stripe/checkout': {
+      id: '/api/payments/stripe/checkout'
+      path: '/api/payments/stripe/checkout'
+      fullPath: '/api/payments/stripe/checkout'
+      preLoaderRoute: typeof ApiPaymentsStripeCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/payments/stripe/webhook': {
+      id: '/api/payments/stripe/webhook'
+      path: '/api/payments/stripe/webhook'
+      fullPath: '/api/payments/stripe/webhook'
+      preLoaderRoute: typeof ApiPaymentsStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -503,6 +545,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminLogoutRoute: ApiAdminLogoutRoute,
   ApiAdminSessionRoute: ApiAdminSessionRoute,
   ApiResendWebhookRoute: ApiResendWebhookRoute,
+  ApiPaymentsStripeCheckoutRoute: ApiPaymentsStripeCheckoutRoute,
+  ApiPaymentsStripeWebhookRoute: ApiPaymentsStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

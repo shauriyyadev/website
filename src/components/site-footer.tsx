@@ -1,4 +1,4 @@
-import { Mail, MapPin, Phone } from "lucide-react";
+import { CreditCard, Mail, MapPin, Phone } from "lucide-react";
 import { BrandLockup } from "@/components/brand";
 import { fullAddress, siteConfig } from "@/config/site.config";
 import { trackCall } from "@/lib/track";
@@ -37,6 +37,12 @@ export function SiteFooter() {
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 text-ember/80" />
                 {fullAddress}
+              </li>
+              <li className="flex items-center gap-2.5">
+                <CreditCard className="h-4 w-4 text-ember/80" />
+                <a href="/#payments" className="link-quiet hover:text-ember">
+                  Ways to pay
+                </a>
               </li>
             </ul>
           </div>
