@@ -3,9 +3,9 @@
  *
  * Everything below is deliberately plain data: no imports, no JSX, no secrets.
  * Copy it, change the company block, the services and the service areas, and
- * the marketing pages, SEO routes, calculator, admin defaults and JSON-LD all
+ * the marketing pages, SEO routes, estimator, admin defaults and JSON-LD all
  * follow. Environment variables still win for deployment secrets such as the
- * admin password and Resend key.
+ * admin password, Resend key and lead webhook.
  */
 
 export type ServiceConfig = {
@@ -15,23 +15,56 @@ export type ServiceConfig = {
   description: string;
   startingPrice: number;
   priceRange: string;
+  /** The homeowner problem, in their words. */
+  problem: string;
+  /** How the crew actually solves it. */
+  solution: string;
+  /** What the written scope includes. */
+  included: string[];
   commonIssues: string[];
   faqs: Array<{ question: string; answer: string }>;
+  /** Pre-fills the instant estimator on this service page. */
+  estimatorPreset: { reason: string; material: string };
 };
 
 export type ServiceAreaConfig = {
   city: string;
   slug: string;
+  county: string;
   zips: string[];
+  /** Short climate line used in cards and metadata. */
   climate: string;
+  /** Dated hail / wind history that makes the local page credible. */
+  hailHistory: string;
+  /** What the city actually requires before a tear-off. */
+  permitNotes: string;
+  neighborhoods: string[];
   highlights: string[];
+  /** Recent work, written as a neighbor would describe it. */
+  projects: Array<{ neighborhood: string; summary: string }>;
 };
 
 export type MaterialConfig = {
   key: string;
   label: string;
+  shortLabel: string;
   basePerSqFt: number;
   description: string;
+  bestFor: string;
+  lifespan: string;
+  warranty: string;
+};
+
+export type ProjectConfig = {
+  id: string;
+  city: string;
+  neighborhood: string;
+  material: string;
+  tags: string[];
+  /** Dated/timed caption, e.g. "April 2025 · 2 days". */
+  timeline: string;
+  duration: string;
+  summary: string;
 };
 
 /**
@@ -56,6 +89,12 @@ export type PaymentProviderConfig = {
 
 export type SiteConfig = {
   siteUrl: string;
+  /**
+   * Optional read-only lead sink. The server prefers the `WEBHOOK_URL`
+   * environment variable, so production can point this at a CRM without a
+   * rebuild. Leave blank to disable forwarding.
+   */
+  webhookUrl: string;
   company: {
     name: string;
     shortName: string;
@@ -74,27 +113,38 @@ export type SiteConfig = {
     warranty: string;
     rating: number;
     reviewCount: number;
+    hours: string;
+    emergency: string;
+    servingLine: string;
   };
+  certifications: Array<{ name: string; detail: string }>;
   serviceAreas: ServiceAreaConfig[];
   services: ServiceConfig[];
   calculator: {
+    propertySizes: Array<{ key: string; label: string; sqft: number; copy: string }>;
+    footprintMin: number;
+    footprintMax: number;
+    footprintStep: number;
+    defaultFootprint: number;
+    pitchMultipliers: Array<{ key: string; label: string; value: number; copy: string }>;
     materials: MaterialConfig[];
-    storyMultipliers: Array<{ label: string; value: number }>;
     tearOffPerSqFt: number;
-    repairMinimum: number;
-    repairPerSqFt: number;
+    permitFee: number;
+    reasons: string[];
+    financing: { months: number; apr: number; note: string; sampleMonthly: number };
   };
+  insuranceSteps: Array<{ title: string; body: string }>;
   reviews: Array<{
     quote: string;
     name: string;
+    initials: string;
     city: string;
+    neighborhood: string;
     service: string;
+    date: string;
+    rating: number;
   }>;
-  beforeAfter: Array<{
-    city: string;
-    material: string;
-    summary: string;
-  }>;
+  projects: ProjectConfig[];
   faqs: Array<{ question: string; answer: string }>;
   /** US payment routes. Only providers with a URL or instructions are shown. */
   payments: {
@@ -105,139 +155,203 @@ export type SiteConfig = {
 };
 
 export const siteConfig: SiteConfig = {
-  siteUrl: "https://vanguardroofing.com",
+  siteUrl: "https://apexshieldroofing.com",
+  webhookUrl: "",
   company: {
-    name: "Vanguard Roofing",
-    shortName: "Vanguard",
-    tagline: "We guard the roof. You make the memories.",
-    logoInitials: "VR",
-    phoneDisplay: "(555) 010-0199",
-    phoneHref: "+15550100199",
-    email: "hello@vanguardroofing.com",
-    address: "1175 Ridgeview Pkwy",
-    city: "Springfield",
-    state: "IL",
-    zip: "62704",
-    license: "VR-517039",
+    name: "Apex Shield Roofing",
+    shortName: "Apex Shield",
+    tagline: "Dallas roofs built to take the hit.",
+    logoInitials: "AS",
+    phoneDisplay: "(214) 555-0194",
+    phoneHref: "+12145550194",
+    email: "hello@apexshieldroofing.com",
+    address: "4820 Maple Ave, Suite 210",
+    city: "Dallas",
+    state: "TX",
+    zip: "75219",
+    license: "TX #RC-88412",
     insurance: "Licensed, bonded and fully insured",
-    yearsInBusiness: 22,
+    yearsInBusiness: 17,
     warranty: "25-year workmanship warranty, transferable to the next owner",
-    rating: 4.8,
-    reviewCount: 1100,
+    rating: 4.9,
+    reviewCount: 487,
+    hours: "Mon–Sat, 7:00am–7:00pm",
+    emergency: "Storm and leak line answered 24/7",
+    servingLine: "Dallas · Plano · Frisco · McKinney · Allen · Richardson",
   },
+  certifications: [
+    { name: "GAF Master Elite", detail: "Top 2% of US roofing contractors" },
+    { name: "Owens Corning Preferred", detail: "Factory-certified installation" },
+    { name: "BBB A+", detail: "Accredited since 2009" },
+    { name: "HAAG Certified", detail: "Wind and hail damage inspectors" },
+    { name: "HomeAdvisor Screened", detail: "Background-checked crew" },
+  ],
   serviceAreas: [
     {
-      city: "Springfield",
-      slug: "springfield",
-      zips: ["62701", "62702", "62703", "62704", "62707", "62711"],
+      city: "Plano",
+      slug: "plano",
+      county: "Collin County",
+      zips: ["75023", "75024", "75025", "75074", "75075", "75093"],
       climate:
-        "Spring hail, summer heat and fast freeze-thaw cycles make lifted shingles and valley leaks the most common calls here.",
+        "Plano sits square in the hail belt: late-March through May storms routinely drop 1–2 inch stones on west-facing slopes, and August heat bakes the same shingles brittle.",
+      hailHistory:
+        "The April 2023 hail event produced 1.75-inch stones across 75093 and 75024. The May 2024 wind event peeled ridge caps in Willow Bend. We documented both for homeowners, not just the ones who hired us.",
+      permitNotes:
+        "Plano requires a roofing permit and a final inspection for full replacements. We pull the permit, post it on site and meet the city inspector — the fee is already in your written estimate.",
+      neighborhoods: ["Willow Bend", "Deerfield", "Legacy West", "Whiffletree", "Kings Ridge"],
       highlights: [
-        "Historic West Side slate and shingle repairs",
-        "Same-day emergency tarping around the medical district",
-        "Hail documentation for central Illinois insurance claims",
+        "Class 4 impact-resistant systems for repeated hail years",
+        "Permit and final inspection handled end to end",
+        "HOA-compliant color and profile matching",
+      ],
+      projects: [
+        {
+          neighborhood: "Willow Bend",
+          summary: "1.75-inch hail claim on a 2,900 sq ft roof; full tear-off, ridge vent rebuild and gutter realignment in two days.",
+        },
+        {
+          neighborhood: "Deerfield",
+          summary: "Wind-lifted ridge caps and three cracked pipe boots repaired the same week, with photos for the insurer.",
+        },
       ],
     },
     {
-      city: "Shelbyville",
-      slug: "shelbyville",
-      zips: ["62565", "62568", "62570"],
+      city: "Frisco",
+      slug: "frisco",
+      county: "Collin County",
+      zips: ["75033", "75034", "75035", "75036", "75071"],
       climate:
-        "Open farmland means wind-driven rain and debris impact; ridge caps and gutter edges take the worst of it.",
+        "Frisco's new-build density means long uninterrupted slopes that catch wind, while rapid growth has brought more two-story homes where access and steep pitch drive the labor line.",
+      hailHistory:
+        "The June 2023 storm tracked through 75035 and 75036 with quarter-size hail and 60 mph gusts. Many builder-grade roofs from 2013–2016 were already at the end of their shingle life.",
+      permitNotes:
+        "Frisco issues roofing permits online and requires a mid-project and final inspection on replacements. We schedule both and keep the approval in your job file.",
+      neighborhoods: ["Starwood", "Phillips Creek Ranch", "Newman Village", "Panther Creek", "The Trails"],
       highlights: [
-        "Metal roof replacements for rural properties",
-        "Gutter and downspout packages",
-        "Insurance photo reports within one business day",
+        "Builder-grade roof upgrades with upgraded underlayment",
+        "Steep-pitch and two-story access priced up front",
+        "HOA paperwork and color approval included",
+      ],
+      projects: [
+        {
+          neighborhood: "Starwood",
+          summary: "Builder-grade architectural shingle replaced with Class 4 impact shingles after a 2023 hail claim on a 3,400 sq ft home.",
+        },
+        {
+          neighborhood: "Phillips Creek Ranch",
+          summary: "Standing-seam metal roof over a covered patio and main slope, color-matched to the HOA palette.",
+        },
       ],
     },
     {
-      city: "Capital City",
-      slug: "capital-city",
-      zips: ["62701", "62706", "62709"],
+      city: "McKinney",
+      slug: "mckinney",
+      county: "Collin County",
+      zips: ["75069", "75070", "75071", "75072"],
       climate:
-        "Older downtown roofs deal with flat sections, parapet flashing and ponding after heavy summer storms.",
+        "McKinney mixes historic downtown roofs with newer master-planned communities. Older homes deal with decking rot and layered shingles; newer ones with wind uplift on open corners.",
+      hailHistory:
+        "The May 2024 supercell dropped 1.5-inch hail across 75070 and 75072. We tarped 14 homes in two days and wrote adjuster-ready photo reports for each one.",
+      permitNotes:
+        "McKinney requires a permit for re-roofs and a certificate of completion. Historic-district work may need a design review before materials are ordered — we check before we quote.",
+      neighborhoods: ["Stonebridge Ranch", "Adriatica", "Historic Downtown", "Craig Ranch", "Twin Creeks"],
       highlights: [
-        "Low-slope and flat-roof repairs",
-        "Commercial and multi-family inspections",
-        "Historic district material matching",
+        "Historic-district material matching and review support",
+        "Layered tear-off and decking replacement",
+        "Emergency tarping across 75070 and 75072",
+      ],
+      projects: [
+        {
+          neighborhood: "Stonebridge Ranch",
+          summary: "Hail-damaged south and west slopes replaced on a 3,100 sq ft roof; upgraded to synthetic underlayment and new ridge vent.",
+        },
+        {
+          neighborhood: "Historic Downtown",
+          summary: "Cedar-look porch roof repaired and flashing rebuilt to match the original trim profile.",
+        },
       ],
     },
     {
-      city: "Waverly Hills",
-      slug: "waverly-hills",
-      zips: ["62711", "62712"],
+      city: "Allen",
+      slug: "allen",
+      county: "Collin County",
+      zips: ["75002", "75013"],
       climate:
-        "Tree canopy and afternoon storms mean branch impact, clogged valleys and moss growth on north-facing slopes.",
+        "Allen's mature tree canopy is the story: branch impact, shaded north slopes and gutters that fill fast. Summer storms then push water into valleys that were never widened.",
+      hailHistory:
+        "The April 2024 hail swath clipped 75002 with 1-inch stones and 50 mph wind. Most calls were bruised shingles and granule loss rather than full replacements.",
+      permitNotes:
+        "Allen requires a roofing permit for replacements and repairs over a set threshold. We confirm the current threshold before quoting so a small repair does not trigger an unnecessary permit.",
+      neighborhoods: ["Twin Creeks", "Watters Crossing", "Bethany Ridge", "Suncreek", "Stacy Ridge"],
       highlights: [
-        "Architectural shingle replacements",
-        "Tree-damage emergency response",
-        "Gutter guards and ventilation upgrades",
+        "Tree-impact repair and valley widening",
+        "Gutter guards and drainage corrections",
+        "Shade-tolerant ventilation assessments",
+      ],
+      projects: [
+        {
+          neighborhood: "Twin Creeks",
+          summary: "Branch puncture over the primary bedroom sealed, valley rebuilt and two downspouts re-routed away from the foundation.",
+        },
+        {
+          neighborhood: "Watters Crossing",
+          summary: "Full replacement with added intake ventilation after attic temperatures were found running 18°F above outdoor ambient.",
+        },
       ],
     },
     {
-      city: "Cypress Creek",
-      slug: "cypress-creek",
-      zips: ["62702", "62703"],
+      city: "Richardson",
+      slug: "richardson",
+      county: "Dallas County",
+      zips: ["75080", "75081", "75082", "75083"],
       climate:
-        "Humid summers and older housing stock make attic ventilation and decking rot a recurring issue.",
+        "Richardson's 1960s–1980s housing stock means original decking, low-slope additions and flat carport sections. Heat and repeated repairs are more common than fresh hail claims.",
+      hailHistory:
+        "The 2023 and 2024 hail seasons mostly grazed Richardson, but the older shingle inventory means even small stones start leaks. We see more decking rot here than in newer suburbs.",
+      permitNotes:
+        "Richardson requires a permit for re-roofs and inspects the finished work. Flat and low-slope sections may need a separate detail sheet, which we include with the application.",
+      neighborhoods: ["Canyon Creek", "Prairie Creek", "Heights Park", "Breckinridge", "Arapaho Heights"],
       highlights: [
-        "Attic ventilation assessments",
         "Decking replacement and rot repair",
-        "Storm-damage claim support",
+        "Low-slope and flat-section detailing",
+        "Whole-home ventilation upgrades for older attics",
       ],
-    },
-    {
-      city: "Brockway",
-      slug: "brockway",
-      zips: ["62501", "62510"],
-      climate:
-        "Exposed lots and high winds make fastening patterns and edge metal the difference between a dry roof and a callback.",
-      highlights: [
-        "Wind-rated shingle systems",
-        "Standing-seam metal roofs",
-        "Free satellite roof measurements",
+      projects: [
+        {
+          neighborhood: "Canyon Creek",
+          summary: "1980s roof torn off to find four soft decking panels; replaced decking, added ridge vent and finished in three days.",
+        },
+        {
+          neighborhood: "Heights Park",
+          summary: "Flat carport re-roof with tapered insulation and new scuppers to stop ponding at the rear wall.",
+        },
       ],
     },
   ],
   services: [
     {
-      slug: "roof-repair",
-      name: "Roof Repair",
-      shortName: "Repair",
-      description:
-        "Leak tracing, storm damage and flashing repairs done as a fixed-price job with a written workmanship warranty.",
-      startingPrice: 450,
-      priceRange: "$450 – $2,800",
-      commonIssues: [
-        "Ceiling stains and active leaks",
-        "Wind-lifted or missing shingles",
-        "Failed pipe boots and valley flashing",
-        "Storm-related punctures and branch impact",
-      ],
-      faqs: [
-        {
-          question: "Can you fix a leak the same day?",
-          answer:
-            "Active leaks and storm damage are the priority line. We tarp or stop the water the same day when weather allows, then return with the permanent repair and a written price.",
-        },
-        {
-          question: "Will you match my existing shingles?",
-          answer:
-            "We carry the most common architectural profiles and can order a close match. If an exact match is discontinued, we explain the options before any work starts.",
-        },
-      ],
-    },
-    {
       slug: "roof-replacement",
       name: "Roof Replacement",
       shortName: "Replacement",
       description:
-        "Full tear-off, fresh underlayment, decking repair and a new architectural shingle or standing-seam metal roof installed by one crew.",
+        "Full tear-off, fresh synthetic underlayment, decking repair and a new architectural shingle or standing-seam metal roof installed by one accountable crew.",
       startingPrice: 8900,
-      priceRange: "$8,900 – $34,000",
+      priceRange: "$8,900 – $38,000",
+      problem:
+        "The roof is past repair: granules in the gutters, shingles curling at the edges, or a hail year that finally finished it off. Patching it again just moves the leak.",
+      solution:
+        "We tear off to the deck, replace any soft sheathing, rebuild the water barrier and ventilation, then install a system rated for North Texas hail and wind — with the permit and cleanup included.",
+      included: [
+        "Full tear-off and dumpster",
+        "Synthetic underlayment and ice-and-water at valleys",
+        "Decking inspection and soft-panel replacement",
+        "New ridge vent and intake balancing",
+        "Magnetic nail sweep and final walkthrough",
+        "Permit, city inspection and warranty packet",
+      ],
       commonIssues: [
-        "Aging shingles at the end of their service life",
-        "Granule loss and repeated repairs",
+        "Shingles at the end of their service life",
+        "Granule loss and repeated patch repairs",
         "Soft decking or widespread attic moisture",
         "Hail damage across multiple slopes",
       ],
@@ -245,23 +359,41 @@ export const siteConfig: SiteConfig = {
         {
           question: "How long does a replacement take?",
           answer:
-            "Most homes are torn off and dried in the same day and finished in one to three days. We confirm the schedule and dumpster placement before the crew arrives.",
+            "Most Dallas-area homes are torn off and dried in the same day and finished in one to three days. We confirm the schedule, dumpster placement and crew arrival before the first shingle comes off.",
         },
         {
           question: "Does the price include tear-off and cleanup?",
           answer:
-            "Yes. Tear-off, underlayment, haul-away, magnetic nail sweep and a final walkthrough are included in every written replacement estimate.",
+            "Yes. Tear-off, underlayment, haul-away, magnetic nail sweep, permit and a final walkthrough are included in every written replacement estimate. There are no surprise line items.",
+        },
+        {
+          question: "Will you work with my insurance claim?",
+          answer:
+            "Yes. We photograph the damage, meet your adjuster on site and build the scope around what the policy actually covers. You approve the final scope before we order material.",
         },
       ],
+      estimatorPreset: { reason: "Full replacement", material: "architectural" },
     },
     {
-      slug: "storm-damage-emergency-leak",
-      name: "Storm Damage & Emergency Leak",
-      shortName: "Storm Damage",
+      slug: "storm-hail-damage",
+      name: "Storm & Hail Damage",
+      shortName: "Storm & Hail",
       description:
-        "24/7 leak response, emergency tarping, photo documentation and adjuster-ready reports for wind, hail and branch damage.",
+        "Dated photo documentation, emergency tarping, adjuster meetings and full restoration for wind, hail and branch damage across Dallas and Collin County.",
       startingPrice: 350,
-      priceRange: "$350 – $18,000",
+      priceRange: "$350 – $24,000",
+      problem:
+        "A storm passes, the ceiling stains appear a week later, and the insurer wants proof. Most homeowners do not know what a test square is or which slope the adjuster will miss.",
+      solution:
+        "We document every slope with dated photos, mark test squares, meet the adjuster on the roof and write the scope from the damage — then restore it with one crew once the claim is approved.",
+      included: [
+        "24/7 leak and storm response",
+        "Dated photo packet and test squares",
+        "Adjuster meeting on site",
+        "Emergency tarping and water diversion",
+        "Claim-scope review before work starts",
+        "Full restoration and final warranty",
+      ],
       commonIssues: [
         "Missing shingles after high wind",
         "Hail bruises and granule loss",
@@ -277,141 +409,355 @@ export const siteConfig: SiteConfig = {
         {
           question: "What should I do while I wait?",
           answer:
-            "Move valuables away from the leak, place a bucket under active drips and avoid walking the roof. Call the 24/7 line and we will advise on temporary protection.",
+            "Move valuables away from the leak, place a bucket under active drips and stay off the roof. Call the 24/7 line and we will advise on temporary protection.",
+        },
+        {
+          question: "Will filing a claim raise my premium?",
+          answer:
+            "That depends on your policy and carrier, not on us. We give you the documentation to make an informed decision and never pressure a homeowner to file. Ask your agent about your deductible and claims history first.",
         },
       ],
+      estimatorPreset: { reason: "Storm or hail damage", material: "impact" },
     },
     {
-      slug: "roof-inspection",
-      name: "Roof Inspection",
-      shortName: "Inspection",
+      slug: "emergency-leak-repair",
+      name: "Emergency Leak Repair",
+      shortName: "Emergency Repair",
       description:
-        "A roof, attic and gutter inspection with dated photos, a condition score and a fixed-price plan for anything that needs attention.",
-      startingPrice: 149,
-      priceRange: "$149 flat",
+        "Same-day leak tracing, temporary tarping and a permanent fixed-price repair — answered 24/7 when water is coming through the ceiling.",
+      startingPrice: 295,
+      priceRange: "$295 – $2,800",
+      problem:
+        "Water is dripping now. A bucket buys an hour, not a night, and every minute it runs it finds another seam, another piece of decking and another ceiling panel.",
+      solution:
+        "We stop the water first — tarp, divert or seal — then trace the actual entry point and quote the permanent repair in writing before we touch the interior.",
+      included: [
+        "24/7 phone triage",
+        "Same-day temporary protection",
+        "Leak trace and moisture check",
+        "Fixed-price permanent repair",
+        "Photo record for your insurer",
+        "Written workmanship warranty",
+      ],
       commonIssues: [
-        "Buying or selling a home",
-        "Insurance renewal requirements",
-        "Suspected storm damage",
-        "Planning maintenance before the rainy season",
+        "Ceiling stains and active drips",
+        "Failed pipe boots and valley flashing",
+        "Wind-lifted or missing shingles",
+        "Storm punctures and branch impact",
       ],
       faqs: [
         {
-          question: "What does the inspection include?",
+          question: "Can you stop the leak tonight?",
           answer:
-            "We inspect the roof surface, flashings, attic decking and ventilation, then send a photo report with findings and fixed-price options. The fee is credited if you hire us for the repair.",
+            "When weather and access allow, yes. Active leaks are the priority line. We tarp or divert the water the same day, then return with the permanent repair and a written price.",
         },
         {
-          question: "Do I need to be home?",
+          question: "What does an emergency call cost?",
           answer:
-            "Not necessarily. We can inspect the exterior and attic with access arrangements, then send the report and call you with the findings.",
+            "Temporary protection starts at $295 and is credited toward the permanent repair when you book it. The exact price is confirmed on the phone before we dispatch.",
+        },
+        {
+          question: "Will you match my existing shingles?",
+          answer:
+            "We carry the most common architectural profiles and can order a close match. If an exact match is discontinued, we explain the options before any work starts.",
         },
       ],
+      estimatorPreset: { reason: "Active leak", material: "architectural" },
+    },
+    {
+      slug: "metal-roofing",
+      name: "Metal Roofing",
+      shortName: "Metal",
+      description:
+        "Standing-seam and stone-coated steel roofs built for hail, heat and a 40–50 year service life, with concealed fasteners and clean HOA-friendly lines.",
+      startingPrice: 14500,
+      priceRange: "$14,500 – $52,000",
+      problem:
+        "Shingle roofs in North Texas get replaced every 15–20 years. Homeowners who plan to stay want one roof that outlasts the next two hail cycles without a full tear-off each time.",
+      solution:
+        "We install standing-seam or stone-coated steel over a proper high-temp underlayment, with concealed fasteners, matched trim and a manufacturer-certified warranty — engineered for Texas heat and hail.",
+      included: [
+        "Standing-seam or stone-coated steel system",
+        "High-temperature synthetic underlayment",
+        "Concealed fasteners and matched trim",
+        "Ridge, valley and penetration detailing",
+        "Permit and final inspection",
+        "Manufacturer material and workmanship warranty",
+      ],
+      commonIssues: [
+        "Repeated shingle replacement cycles",
+        "Heat-stressed asphalt on south and west slopes",
+        "Hail dents and granule loss on older roofs",
+        "Homeowners planning to stay 10+ years",
+      ],
+      faqs: [
+        {
+          question: "Is a metal roof loud in the rain?",
+          answer:
+            "No. With solid decking and underlayment, a residential standing-seam roof sounds similar to shingle. The old barn-roof echo comes from exposed panels over open purlins, which is not how we install.",
+        },
+        {
+          question: "Will hail dent a metal roof?",
+          answer:
+            "Standing-seam panels handle typical North Texas hail better than asphalt, and stone-coated steel is available in Class 4 impact ratings. We match the panel gauge and profile to your exposure.",
+        },
+        {
+          question: "Does metal work with my HOA?",
+          answer:
+            "Usually. We check the HOA palette and profile before ordering and provide color samples for approval. Several Frisco and Plano communities already have standing-seam roofs.",
+        },
+      ],
+      estimatorPreset: { reason: "Metal upgrade", material: "metal" },
     },
   ],
   calculator: {
+    propertySizes: [
+      { key: "small", label: "Small", sqft: 1200, copy: "1,100–1,500 sq ft footprint" },
+      { key: "medium", label: "Medium", sqft: 1800, copy: "1,600–2,100 sq ft footprint" },
+      { key: "large", label: "Large", sqft: 2600, copy: "2,200–3,000 sq ft footprint" },
+      { key: "xl", label: "Extra large", sqft: 3400, copy: "3,100–4,200 sq ft footprint" },
+    ],
+    footprintMin: 800,
+    footprintMax: 5000,
+    footprintStep: 100,
+    defaultFootprint: 1800,
+    pitchMultipliers: [
+      { key: "standard", label: "Standard pitch", value: 1.12, copy: "Walkable, 4/12–6/12" },
+      { key: "steep", label: "Steep pitch", value: 1.25, copy: "7/12+ or hard access" },
+    ],
     materials: [
-      {
-        key: "asphalt",
-        label: "Asphalt Shingle",
-        basePerSqFt: 5.5,
-        description: "Budget-friendly three-tab or basic shingle system.",
-      },
       {
         key: "architectural",
         label: "Architectural Shingle",
-        basePerSqFt: 7.25,
-        description: "Thicker profile, longer warranty and the most popular choice.",
+        shortLabel: "Architectural",
+        basePerSqFt: 6.85,
+        description: "Thicker profile, longer warranty and the most common North Texas choice.",
+        bestFor: "Most replacements",
+        lifespan: "25–30 years",
+        warranty: "Lifetime limited",
+      },
+      {
+        key: "impact",
+        label: "Class 4 Impact Shingle",
+        shortLabel: "Class 4",
+        basePerSqFt: 8.4,
+        description: "Hail-rated architectural shingle that can qualify for insurance discounts.",
+        bestFor: "Repeated hail exposure",
+        lifespan: "30+ years",
+        warranty: "Lifetime limited",
       },
       {
         key: "metal",
-        label: "Standing Seam Metal",
-        basePerSqFt: 13.5,
-        description: "Long-life metal panels with concealed fasteners.",
+        label: "Standing-Seam Metal",
+        shortLabel: "Standing seam",
+        basePerSqFt: 14.75,
+        description: "Long-life metal panels with concealed fasteners and clean vertical lines.",
+        bestFor: "Staying 10+ years",
+        lifespan: "50+ years",
+        warranty: "40-year material",
       },
       {
-        key: "tile",
-        label: "Tile",
-        basePerSqFt: 16.5,
-        description: "Premium tile system with a distinct look and long service life.",
+        key: "stone",
+        label: "Stone-Coated Steel",
+        shortLabel: "Stone-coated",
+        basePerSqFt: 12.6,
+        description: "Textured steel that looks like tile or shake and shrugs off hail.",
+        bestFor: "HOA character roofs",
+        lifespan: "40+ years",
+        warranty: "Lifetime limited",
       },
     ],
-    storyMultipliers: [
-      { label: "1 story", value: 1 },
-      { label: "2 stories", value: 1.18 },
-      { label: "3+ stories", value: 1.38 },
+    tearOffPerSqFt: 1.45,
+    permitFee: 385,
+    reasons: [
+      "Storm or hail damage",
+      "Active leak",
+      "Aging roof / full replacement",
+      "Metal upgrade",
+      "Selling or buying a home",
+      "Not sure yet",
     ],
-    tearOffPerSqFt: 1.4,
-    repairMinimum: 450,
-    repairPerSqFt: 3.25,
+    financing: {
+      months: 60,
+      apr: 9.99,
+      note: "Checking your options does not affect your credit score.",
+      sampleMonthly: 189,
+    },
   },
+  insuranceSteps: [
+    {
+      title: "Document before you file",
+      body: "We photograph every slope, mark test squares and give you a dated damage report. You decide whether the claim is worth filing.",
+    },
+    {
+      title: "Meet the adjuster on the roof",
+      body: "Your project manager walks the roof with the adjuster so the scope matches the damage instead of a drive-by estimate.",
+    },
+    {
+      title: "Restore and close the file",
+      body: "One crew handles tear-off, installation, cleanup and the warranty packet. We reconcile the final invoice with the claim before you pay.",
+    },
+  ],
   reviews: [
     {
       quote:
-        "Hail took out the south slope in April. Vanguard documented damage the first adjuster missed, met the second one on the roof and the claim covered almost the whole replacement.",
+        "Hail took out the west slope in April. Apex Shield documented damage the first adjuster missed, met the second one on the roof, and the claim covered the replacement. The crew finished in two days and swept the yard twice.",
       name: "Dana R.",
-      city: "Springfield",
+      initials: "DR",
+      city: "Plano",
+      neighborhood: "Willow Bend",
       service: "Roof Replacement",
+      date: "May 2025",
+      rating: 5,
     },
     {
       quote:
-        "The calculator gave us a realistic range before anyone knocked on the door. The final quote landed inside it and the crew left the yard cleaner than they found it.",
+        "The estimator gave us a real range before anyone knocked on the door. The final quote landed inside it, and they handled the Plano permit and inspection without us chasing a single paper.",
       name: "Marcus T.",
-      city: "Shelbyville",
+      initials: "MT",
+      city: "Plano",
+      neighborhood: "Deerfield",
       service: "Roof Replacement",
+      date: "March 2025",
+      rating: 5,
     },
     {
       quote:
-        "A branch came through the ridge at 9 pm. They tarped it that night, came back with a fixed repair price and handled the insurance photos for us.",
+        "A branch came through the ridge at 9 pm. They tarped it that night, came back with a fixed repair price, and photographed everything for our insurer. I have never had a contractor answer the phone like that.",
       name: "Ellen S.",
-      city: "Cypress Creek",
-      service: "Storm Damage",
+      initials: "ES",
+      city: "Allen",
+      neighborhood: "Twin Creeks",
+      service: "Emergency Leak Repair",
+      date: "June 2025",
+      rating: 5,
     },
     {
       quote:
-        "The inspection paid for itself. They photographed a leak I could not find and credited the fee when we booked the repair.",
+        "We wanted one roof and done. The standing-seam crew was meticulous, the HOA color match was perfect, and the attic is noticeably cooler. Worth every dollar over another shingle cycle.",
       name: "Priya K.",
-      city: "Capital City",
-      service: "Roof Inspection",
+      initials: "PK",
+      city: "Frisco",
+      neighborhood: "Starwood",
+      service: "Metal Roofing",
+      date: "April 2025",
+      rating: 5,
+    },
+    {
+      quote:
+        "Our 1980s Richardson roof had four soft panels nobody else mentioned. Apex Shield showed me photos, replaced the decking, and the price did not move from the written estimate.",
+      name: "Tom H.",
+      initials: "TH",
+      city: "Richardson",
+      neighborhood: "Canyon Creek",
+      service: "Roof Replacement",
+      date: "February 2025",
+      rating: 5,
+    },
+    {
+      quote:
+        "The adjuster meeting was the difference. They knew exactly what to point at and stayed until the scope was right. The McKinney job was done before the next storm and the cleanup was spotless.",
+      name: "Alicia M.",
+      initials: "AM",
+      city: "McKinney",
+      neighborhood: "Stonebridge Ranch",
+      service: "Storm & Hail Damage",
+      date: "May 2025",
+      rating: 5,
     },
   ],
-  beforeAfter: [
+  projects: [
     {
-      city: "Springfield",
-      material: "Charcoal architectural shingle",
-      summary: "Hail-damaged south slope replaced, ridge vent rebuilt and gutters re-pitched.",
+      id: "willow-bend-hail",
+      city: "Plano",
+      neighborhood: "Willow Bend",
+      material: "Class 4 impact architectural shingle",
+      tags: ["Storm / Hail", "Full Replacement"],
+      timeline: "April 2025",
+      duration: "2 days",
+      summary: "1.75-inch hail claim on a 2,900 sq ft roof. Full tear-off, ridge vent rebuild, gutter realignment and a Class 4 upgrade.",
     },
     {
-      city: "Waverly Hills",
+      id: "starwood-metal",
+      city: "Frisco",
+      neighborhood: "Starwood",
       material: "Standing-seam metal",
-      summary: "Tree-impact repair and a full metal roof with concealed fasteners.",
+      tags: ["Metal"],
+      timeline: "March 2025",
+      duration: "4 days",
+      summary: "Standing-seam roof over the main slope and covered patio, color-matched to the HOA palette with concealed fasteners.",
     },
     {
-      city: "Brockway",
-      material: "Weathered-wood architectural shingle",
-      summary: "Wind-lifted shingles replaced with a higher wind-rated system.",
+      id: "twin-creeks-branch",
+      city: "Allen",
+      neighborhood: "Twin Creeks",
+      material: "Architectural shingle repair",
+      tags: ["Repair", "Storm / Hail"],
+      timeline: "June 2025",
+      duration: "1 day",
+      summary: "Branch puncture sealed, valley rebuilt and two downspouts re-routed away from the foundation after a midnight call.",
+    },
+    {
+      id: "stonebridge-hail",
+      city: "McKinney",
+      neighborhood: "Stonebridge Ranch",
+      material: "Impact-resistant architectural shingle",
+      tags: ["Storm / Hail", "Full Replacement"],
+      timeline: "May 2025",
+      duration: "2 days",
+      summary: "South and west slopes replaced on a 3,100 sq ft roof; synthetic underlayment and a new ridge vent added.",
+    },
+    {
+      id: "canyon-creek-decking",
+      city: "Richardson",
+      neighborhood: "Canyon Creek",
+      material: "Architectural shingle + decking",
+      tags: ["Full Replacement", "Repair"],
+      timeline: "February 2025",
+      duration: "3 days",
+      summary: "1980s roof torn off to four soft decking panels. Decking replaced, ridge vent added, finished in three days.",
+    },
+    {
+      id: "heights-park-flat",
+      city: "Richardson",
+      neighborhood: "Heights Park",
+      material: "Flat / low-slope membrane",
+      tags: ["Repair"],
+      timeline: "January 2025",
+      duration: "2 days",
+      summary: "Flat carport re-roof with tapered insulation and new scuppers to stop ponding at the rear wall.",
     },
   ],
   faqs: [
     {
       question: "Do you give free estimates?",
       answer:
-        "Yes. Replacement and repair estimates are free: we measure, inspect the decking and attic, and put one fixed price in writing. The $149 inspection is a paid photo report for a roof you are not ready to replace yet.",
+        "Yes. Replacement and repair estimates are free: we measure, inspect the decking and attic, and put one fixed price in writing. There is no charge to get the number.",
     },
     {
       question: "Can I pay monthly?",
       answer:
-        "Financing depends on the lender and your approval. Your invoice lists every payment route we accept — card, ACH, financing or in person — and the written estimate explains the terms before any work begins.",
+        "Financing is available through our lending partners and depends on approval. The instant estimator shows an example monthly payment, and your written estimate explains the terms before any work begins. Checking options does not affect your credit score.",
     },
     {
       question: "What warranty do I get?",
       answer:
-        "The installation carries a 25-year workmanship warranty that transfers to the next owner, plus the manufacturer's material warranty. Both are included in writing with the final invoice.",
+        "Every installation carries a 25-year workmanship warranty that transfers to the next owner, plus the manufacturer's material warranty. Both are included in writing with the final invoice.",
     },
     {
       question: "Do you work weekends and in storms?",
       answer:
-        "Installations run Monday to Saturday, 7:30am to 6:30pm. Leaks and storm damage are the exception: the emergency line answers 24/7, and any after-hours call-out is quoted before we start.",
+        "Installations run Monday to Saturday, 7:00am to 7:00pm. Leaks and storm damage are the exception: the emergency line answers 24/7, and any after-hours call-out is quoted before we start.",
+    },
+    {
+      question: "Do you pull the city permit?",
+      answer:
+        "Yes. Plano, Frisco, McKinney, Allen and Richardson all require permits for most replacements, and we pull them, post them and meet the inspector. The fee is already in your written estimate.",
+    },
+    {
+      question: "Are you local to Dallas?",
+      answer:
+        "We are based in Dallas and work Plano, Frisco, McKinney, Allen and Richardson every week. The person who inspects your roof is the person accountable for the crew that installs it.",
     },
   ],
   payments: {
@@ -535,7 +881,7 @@ export const siteConfig: SiteConfig = {
         methods: ["Check"],
         url: "",
         instructions:
-          "Make the check payable to Vanguard Roofing, write the invoice number in the memo, and hand it to your project manager.",
+          "Make the check payable to Apex Shield Roofing, write the invoice number in the memo, and hand it to your project manager.",
       },
       {
         key: "cash",
@@ -560,6 +906,10 @@ export function serviceBySlug(slug: string): ServiceConfig | undefined {
 
 export function areaBySlug(slug: string): ServiceAreaConfig | undefined {
   return siteConfig.serviceAreas.find((area) => area.slug === slug);
+}
+
+export function materialByKey(key: string): MaterialConfig | undefined {
+  return siteConfig.calculator.materials.find((material) => material.key === key);
 }
 
 /** A provider is usable once it has a hosted link or manual instructions. */

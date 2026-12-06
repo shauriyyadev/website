@@ -25,6 +25,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 
         const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
           { loc: `${base}/`, priority: "1.0", changefreq: "weekly" },
+          { loc: `${base}/instant-quote`, priority: "0.95", changefreq: "weekly" },
           ...siteConfig.services.map((service) => ({
             loc: `${base}/services/${service.slug}`,
             priority: "0.9",

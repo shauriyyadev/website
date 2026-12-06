@@ -10,7 +10,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { siteConfig } from "@/config/site.config";
 import { getServerEnv } from "@/server/env";
 
-export const ADMIN_COOKIE = "vanguard_admin";
+export const ADMIN_COOKIE = "apex_admin";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
 function safeEqual(left: string, right: string): boolean {
@@ -25,7 +25,7 @@ async function password(): Promise<string> {
 }
 
 async function secret(): Promise<string> {
-  return (await getServerEnv("ADMIN_SESSION_SECRET"))?.trim() || `${await password()}::vanguard`;
+  return (await getServerEnv("ADMIN_SESSION_SECRET"))?.trim() || `${await password()}::apex`;
 }
 
 async function token(): Promise<string> {

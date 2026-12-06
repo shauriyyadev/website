@@ -1,4 +1,4 @@
-# Vanguard Roofing — website + CRM template
+# Apex Shield Roofing — website + CRM
 
 A production-ready roofing website that also runs the office. It captures estimate
 requests, prices roof work, tracks conversion events, builds invoices and gives the
@@ -40,13 +40,16 @@ Admin lives at `/admin` and redirects to `/admin/leads`.
 
 ### Public storefront
 
-- Sticky header with phone, services and a persistent **Book Free Inspection** action
-- Mobile bottom bar with tap-to-call and estimate actions
-- Hero split between **emergency** and **planned** work, with a quick estimate form
-- Interactive roof cost calculator (material, area, stories, tear-off)
-- Before/after project slider driven by config data
-- Storm-claim guide and insurance documentation copy
-- Reviews, FAQs and a written-price promise
+- Sticky utility bar with license, service area, hours and rating
+- Sticky header with phone and a persistent **Instant Roof Quote** action
+- Mobile bottom bar: **Call Now** and **Instant Roof Quote**
+- Split hero with value props, Google rating badge and the instant estimator
+- Multi-step estimator (`/` and `/instant-quote`): property size, 1.12x/1.25x pitch, materials, reason, blurred unlock and itemized financing
+- Filterable before/after project gallery with tags and time on site
+- Certified trust strip: GAF Master Elite, Owens Corning Preferred, BBB A+, HAAG, HomeAdvisor
+- Three-step insurance assistance and a `$189/mo` financing banner
+- Detailed local review carousel and a coverage map with city links
+- Chat concierge ("Ask Sarah") for leaks, hail claims, estimates and financing
 - Service pages at `/services/:slug`
 - Local landing pages at `/areas/:slug`
 - Dynamic `/sitemap.xml` and `/robots.txt`
@@ -132,6 +135,7 @@ See `.env.example`. All variables are optional for local development.
 | `RESEND_WEBHOOK_SECRET` | Svix secret for delivery events at `/api/resend/webhook`       |
 | `STRIPE_SECRET_KEY`     | Enables dynamic Stripe Checkout for the invoice balance        |
 | `STRIPE_WEBHOOK_SECRET` | Stripe signing secret for `/api/payments/stripe/webhook`       |
+| `WEBHOOK_URL`           | POST destination for every lead as clean JSON (CRM/automation) |
 
 Secrets are server-only. Never prefix them with `VITE_`.
 
@@ -170,7 +174,7 @@ Public:
 - `POST /api/payments/stripe/webhook` — verified Stripe payment webhook
 - `POST /api/resend/webhook` — verified Resend delivery webhook
 
-Admin (requires the `vanguard_admin` cookie):
+Admin (requires the `apex_admin` cookie):
 
 - `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/session`
 - `GET /api/leads`, `PATCH /api/leads/:id`

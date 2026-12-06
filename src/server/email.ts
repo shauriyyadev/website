@@ -84,7 +84,7 @@ export async function notifyBusiness(subject: string, text: string): Promise<voi
     subject,
     text,
     html: `<pre style="font:14px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap">${escapeHtml(text)}</pre>`,
-    tags: { source: "vanguard-crm" },
+    tags: { source: "apex-crm" },
   });
 }
 

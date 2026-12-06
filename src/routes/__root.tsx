@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { ChatConcierge } from "@/components/chat-concierge";
 import { siteConfig, fullAddress } from "@/config/site.config";
 import { trackEvent } from "@/lib/track";
 
@@ -70,8 +71,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-const pageTitle = `${siteConfig.company.name} | Roof Repair, Replacement & Storm Damage`;
-const pageDescription = `${siteConfig.company.name} repairs, replaces and inspects roofs across ${siteConfig.company.city} and surrounding communities. Free estimates, 24/7 storm response and a ${siteConfig.company.rating}-star local reputation.`;
+const pageTitle = `${siteConfig.company.name} | Dallas Roof Replacement, Storm & Hail Repair`;
+const pageDescription = `${siteConfig.company.name} repairs, replaces and inspects roofs across Dallas, Plano, Frisco, McKinney, Allen and Richardson. Free estimates, 24/7 storm response and a ${siteConfig.company.rating}-star local reputation.`;
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -80,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: pageTitle },
       { name: "description", content: pageDescription },
-      { name: "theme-color", content: "#fdfcf8" },
+      { name: "theme-color", content: "#1E293B" },
       { property: "og:site_name", content: siteConfig.company.name },
       { property: "og:title", content: pageTitle },
       { property: "og:description", content: pageDescription },
@@ -97,7 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon-32.png?v=20261130", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon.png?v=20261130", type: "image/png", sizes: "96x96" },
@@ -130,13 +131,29 @@ function RootShell({ children }: { children: ReactNode }) {
       addressRegion: siteConfig.company.state,
       postalCode: siteConfig.company.zip,
     },
-    areaServed: siteConfig.serviceAreas.map((area) => area.city),
+    areaServed: siteConfig.serviceAreas.map((area) => ({
+      "@type": "City",
+      name: area.city,
+    })),
     aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: siteConfig.company.rating,
       reviewCount: siteConfig.company.reviewCount,
     },
-    description: `${siteConfig.company.name} provides roof repair, replacement, inspections and 24/7 storm response in ${siteConfig.company.city} and surrounding areas.`,
+    priceRange: "$$–$$$",
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        opens: "07:00",
+        closes: "19:00",
+      },
+    ],
+    hasCredential: siteConfig.certifications.map((cert) => ({
+      "@type": "EducationalOccupationalCredential",
+      name: cert.name,
+    })),
+    description: `${siteConfig.company.name} provides roof replacement, storm and hail damage repair, emergency leak response and metal roofing in ${siteConfig.company.city} and surrounding communities.`,
     addressText: fullAddress,
   };
 
@@ -169,6 +186,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      {pathname.startsWith("/admin") || pathname.startsWith("/invoice/") ? null : <ChatConcierge />}
     </QueryClientProvider>
   );
 }

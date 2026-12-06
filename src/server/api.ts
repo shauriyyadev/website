@@ -78,6 +78,52 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const emailLooksValid = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+/**
+ * Forward a lead to the contractor's CRM / automation endpoint.
+ *
+ * The destination comes from `WEBHOOK_URL` first so production can change it
+ * without a rebuild, then falls back to `siteConfig.webhookUrl`. Failures are
+ * logged and swallowed: a webhook outage must never lose the lead that is
+ * already saved in the local store or block the homeowner's confirmation.
+ */
+async function forwardLeadWebhook(
+  payload: Record<string, unknown>,
+  reference: string,
+): Promise<void> {
+  const url = (await getServerEnv("WEBHOOK_URL")) || siteConfig.webhookUrl.trim();
+  if (!url) return;
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event: "lead.created",
+        reference,
+        submittedAt: new Date().toISOString(),
+        site: siteConfig.siteUrl,
+        company: siteConfig.company.name,
+        ...payload,
+      }),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) {
+      console.error(
+        JSON.stringify({ at: new Date().toISOString(), event: "webhook.lead.rejected", status: response.status, reference }),
+      );
+    }
+  } catch (cause) {
+    console.error(
+      JSON.stringify({
+        at: new Date().toISOString(),
+        event: "webhook.lead.failed",
+        reference,
+        reason: cause instanceof Error ? cause.message : String(cause),
+      }),
+    );
+  }
+}
+
 function originFrom(request: Request): string {
   const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const host = forwardedHost || request.headers.get("host") || new URL(request.url).host;
@@ -129,7 +175,29 @@ export async function leadsPost(request: Request): Promise<Response> {
     source,
     page,
   });
-  const reference = `VR-${lead.id.slice(-6).toUpperCase()}`;
+  const reference = `AS-${lead.id.slice(-6).toUpperCase()}`;
+
+  const estimator = asRecord(body["estimator"]);
+  const zip = text(body["zip"], 10);
+
+  await forwardLeadWebhook(
+    {
+      name,
+      phone,
+      email,
+      address,
+      zip,
+      service,
+      urgency,
+      notes,
+      estimateRange,
+      source,
+      page,
+      leadId: lead.id,
+      ...(Object.keys(estimator).length > 0 ? { estimator } : {}),
+    },
+    reference,
+  );
 
   let emailStatus: "sent" | "skipped" | "failed" = "skipped";
   if (email) {
@@ -141,7 +209,7 @@ export async function leadsPost(request: Request): Promise<Response> {
       html: message.html,
       text: message.text,
       ...(notify ? { bcc: [notify], replyTo: notify } : {}),
-      tags: { source: "vanguard-lead", lead_id: lead.id },
+      tags: { source: "apex-lead", lead_id: lead.id },
     });
     emailStatus = mail.status;
   }
@@ -306,7 +374,7 @@ export async function invoicesPost(request: Request): Promise<Response> {
     html: message.html,
     text: message.text,
     replyTo: siteConfig.company.email,
-    tags: { source: "vanguard-invoice", invoice_id: invoice.id },
+    tags: { source: "apex-invoice", invoice_id: invoice.id },
   });
 
   if (mail.status === "sent") await markInvoiceSent(invoice.id);
